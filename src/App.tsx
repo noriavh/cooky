@@ -4,6 +4,7 @@ import { Navigate, Outlet, RouterProvider, ScrollRestoration, createBrowserRoute
 import AppLayout from '@/components/layout/AppLayout';
 import { Toaster } from '@/components/ui/sonner';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { LastPlace } from '@/domain/LastPlace';
 import Auth from '@/pages/Auth';
 import NotFound from '@/pages/NotFound';
 import OAuthConsent from '@/pages/OAuthConsent';
@@ -37,6 +38,8 @@ const Root = () => (
   </QueryClientProvider>
 );
 
+const Resumption = () => <Navigate to={new LastPlace(localStorage, new Date()).Path()} replace />;
+
 const router = createBrowserRouter([
   {
     element: <Root />,
@@ -47,7 +50,7 @@ const router = createBrowserRouter([
       {
         element: <AppLayout />,
         children: [
-          { index: true, element: <Navigate to="/recipes" replace /> },
+          { index: true, element: <Resumption /> },
           { path: 'recipes', element: <Recipes /> },
           { path: 'recipes/new', element: <RecipeForm /> },
           { path: 'recipes/:id', element: <RecipeDetail /> },

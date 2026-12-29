@@ -88,6 +88,20 @@ La refonte visuelle fait partie du même chantier et suit la maquette.
 - Web : menu latéral, contenu sur plusieurs colonnes, mêmes composants.
 - Les écrans absents de la maquette (Produits, Journal, Rayons, Profil, connexion, édition mobile) suivent le même style et se valident directement dans l'application.
 
+### Mode app
+
+Cooky s'installe sur l'écran d'accueil du Samsung et de l'iPhone, sans store, sans compte payant et sans expiration.
+
+- Icône mascotte, nom « Cooky », pas de barre d'adresse ; l'heure et la batterie restent visibles.
+- Une seule fenêtre, séparée du navigateur.
+- À la réouverture, l'app revient au dernier écran : Recettes, Semaine (en cours), Courses, Produits, Journal ou Rayons.
+- Une recette se rouvre pendant 4 heures, ensuite l'app ouvre la liste des recettes. Une modification en cours ne se rouvre pas.
+- Chaque téléphone retient son propre écran.
+- Sur Android, un appui long sur l'icône propose Courses, Semaine et Recettes.
+- Installation : sur Android, supprimer l'ancien raccourci, puis Chrome, menu, « Installer l'application ». Sur iPhone, Safari, Partager, « Sur l'écran d'accueil ».
+- Hors périmètre : fonctionnement sans réseau, notifications, widgets.
+- Les icônes se redessinent avec `node scripts/app-icons.mjs`.
+
 ## 5. Base de données
 
 De 31 tables à 18, puis 19 avec les bases d'une recette.

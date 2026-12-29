@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Mascot } from '@/components/common/Mascot';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLastPlace } from '@/hooks/useLastPlace';
 import { useProfile } from '@/hooks/useProfile';
 import { ReturnPath } from '@/lib/ReturnPath';
 import { cn } from '@/lib/utils';
@@ -101,6 +102,7 @@ const AppLayout = () => {
   const { user, loading, signOut } = useAuth();
   const { data: profile, isLoading } = useProfile();
   const location = useLocation();
+  useLastPlace(location.pathname);
 
   if (loading) return <FullPageLoading />;
   if (!user) return <Navigate to={new ReturnPath(`${location.pathname}${location.search}`).LoginPath()} replace />;

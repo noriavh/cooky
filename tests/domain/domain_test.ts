@@ -2,6 +2,7 @@ import { assertEquals } from 'jsr:@std/assert@1';
 import { BiteMarks } from '../../src/domain/BiteMarks.ts';
 import { DietScale } from '../../src/domain/DietScale.ts';
 import { Duration } from '../../src/domain/Duration.ts';
+import { LastPlace } from '../../src/domain/LastPlace.ts';
 import { WeekSlots } from '../../src/domain/Meal.ts';
 import { CurrentWeek, PlanningWeek } from '../../src/domain/PlanningWeek.ts';
 import { NeededBases } from '../../src/domain/NeededBases.ts';
@@ -154,4 +155,33 @@ Deno.test('après un choix, on passe à la prochaine case vide', () => {
 
 Deno.test('le cookie perd deux bouchées par quart de liste', () => {
   assertEquals([[0, 8], [1, 8], [4, 8], [8, 8], [0, 0]].map(([done, total]) => new BiteMarks(done, total).Visible().length), [0, 2, 4, 8, 0]);
+});
+
+const fakePhone = (saved: Record<string, string> = {}) => ({
+  getItem: (key: string) => saved[key] ?? null,
+  setItem: (key: string, value: string) => { saved[key] = value; },
+});
+const at = (time: string) => new Date(`2027-01-04T${time}:00`);
+const recipe = '/recipes/f26d3996-d7cf-4358-996f-fabbd72e8a64';
+
+Deno.test('l’app rouvre le dernier écran, même longtemps après', () => {
+  const phone = fakePhone();
+  assertEquals(new LastPlace(phone, at('08:00')).Path(), '/recipes');
+  new LastPlace(phone, at('08:00')).Keep('/shopping');
+  assertEquals(new LastPlace(phone, at('23:00')).Path(), '/shopping');
+});
+
+Deno.test('l’app rouvre une recette pendant quatre heures', () => {
+  const phone = fakePhone();
+  new LastPlace(phone, at('17:00')).Keep(recipe);
+  assertEquals(new LastPlace(phone, at('20:59')).Path(), recipe);
+  assertEquals(new LastPlace(phone, at('21:00')).Path(), '/recipes');
+});
+
+Deno.test('l’app ne rouvre ni une modification, ni une adresse inconnue', () => {
+  const phone = fakePhone();
+  new LastPlace(phone, at('17:00')).Keep(recipe);
+  for (const path of [`${recipe}/edit`, '/recipes/new', '/profile', '/']) new LastPlace(phone, at('17:05')).Keep(path);
+  assertEquals(new LastPlace(phone, at('17:10')).Path(), recipe);
+  assertEquals(new LastPlace(fakePhone({ 'cooky.place': '1 https://ailleurs.be' }), at('17:00')).Path(), '/recipes');
 });

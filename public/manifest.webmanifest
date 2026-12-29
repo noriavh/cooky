@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Cooky",
+  "short_name": "Cooky",
+  "description": "Les recettes, la semaine et les courses de la maison",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F6F8F3",
+  "theme_color": "#F6F8F3",
+  "icons": [
+    { "src": "/icons/cooky-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/cooky-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/cooky-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/cooky-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Courses", "url": "/shopping", "icons": [{ "src": "/icons/shortcut-shopping.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Semaine", "url": "/week", "icons": [{ "src": "/icons/shortcut-week.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Recettes", "url": "/recipes", "icons": [{ "src": "/icons/shortcut-recipes.png", "sizes": "96x96", "type": "image/png" }] }
+  ]
+}
