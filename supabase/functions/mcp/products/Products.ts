@@ -9,7 +9,7 @@ import type { ProductRow } from "./ProductRow.ts";
 import { ProductShelf } from "./ProductShelf.ts";
 
 export class Products implements IProducts {
-  private readonly columns = "id, name, unit_id, aisles (name, is_food), units (name)";
+  private readonly columns = "id, name, unit_id, is_always_home, aisles (name, is_food), units (name)";
 
   constructor(private readonly client: SupabaseClient) {}
 
@@ -40,7 +40,7 @@ export class Products implements IProducts {
   }
 
   private Product(row: ProductRow): Product {
-    const placement = new ProductPlacement(new ProductAisle(row.aisles.name, row.aisles.is_food), row.unit_id, row.units?.name ?? null);
+    const placement = new ProductPlacement(new ProductAisle(row.aisles.name, row.aisles.is_food), row.unit_id, row.units?.name ?? null, row.is_always_home);
     return new Product(row.id, row.name, placement);
   }
 }

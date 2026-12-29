@@ -8,7 +8,7 @@ import { ProductShelf } from "../products/ProductShelf.ts";
 import { ShoppingEntry } from "../shopping/ShoppingEntry.ts";
 
 const product = (id: string, name: string, aisle = "Fruits et légumes", isFood = true) =>
-  new Product(id, name, new ProductPlacement(new ProductAisle(aisle, isFood), "u-kg", "kilogramme"));
+  new Product(id, name, new ProductPlacement(new ProductAisle(aisle, isFood), "u-kg", "kilogramme", false));
 const shelf = new ProductShelf([
   product("carotte", "Carotte"),
   product("bananes", "Bananes"),

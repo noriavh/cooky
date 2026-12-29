@@ -12,6 +12,7 @@ import { useRecipes } from '@/hooks/useRecipes';
 import { useAisles, useUnits } from '@/hooks/useReferences';
 import { showFailure } from '@/lib/failure';
 import { cn } from '@/lib/utils';
+import AlwaysHomeField from './AlwaysHomeField';
 
 const MONTHS = ['Janv.', 'Févr.', 'Mars', 'Avril', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
 
@@ -35,6 +36,7 @@ const ProductSheet = ({ product, initialName = '', onClose, onMerge }: ProductSh
   const [unitId, setUnitId] = useState(product?.unit_id ?? '');
   const [months, setMonths] = useState<number[]>(product?.product_seasons.map((season) => season.month) ?? []);
   const [isEssential, setIsEssential] = useState(!!product?.essential_products);
+  const [isAlwaysHome, setIsAlwaysHome] = useState(product?.is_always_home ?? false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const uses = product ? recipes.filter((recipe) => recipe.ingredients.some((row) => row.product_id === product.id)) : [];
@@ -42,7 +44,7 @@ const ProductSheet = ({ product, initialName = '', onClose, onMerge }: ProductSh
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
-    const draft = { name: name.trim(), aisle_id: aisleId, unit_id: unitId || null };
+    const draft = { name: name.trim(), aisle_id: aisleId, unit_id: unitId || null, is_always_home: isAlwaysHome };
     try {
       const saved = product ?? (await createProduct.mutateAsync(draft));
       await saveProduct.mutateAsync({ id: saved.id, draft, months });
@@ -94,6 +96,7 @@ const ProductSheet = ({ product, initialName = '', onClose, onMerge }: ProductSh
             <Star className={cn('h-5 w-5', isEssential && 'fill-current')} />
             {isEssential ? 'Essentiel de la maison' : 'Marquer comme essentiel'}
           </button>
+          <AlwaysHomeField checked={isAlwaysHome} onChange={setIsAlwaysHome} />
           <FormField label={months.length > 0 ? 'Mois de saison' : 'Mois de saison (aucun : disponible toute l’année)'}>
             <div className="grid grid-cols-6 gap-1.5">
               {MONTHS.map((month, index) => {

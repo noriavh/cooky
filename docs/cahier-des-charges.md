@@ -33,7 +33,7 @@ La nouvelle version retire tout ce qui servait au multi-utilisateur, et refait l
 | **Édition d'une recette** | Une page : infos, ingrédients (produits), étapes, photo, tags. Réordonner par glisser-déposer. |
 | **Semaine** | Un plat par jour et un midi pour toute la semaine. |
 | **Courses** | Mode magasin (cocher) et mode édition (quantités, unités, retrait). |
-| **Produits** | Tous les produits : rayon, unité, mois de saison, essentiel. Création, modification, fusion de doublons. |
+| **Produits** | Tous les produits : rayon, unité, mois de saison, essentiel, toujours à la maison. Création, modification, fusion de doublons. |
 | **Journal** | Repas du jour, semaine et mois, historique par produit, export. Privé. |
 | **Rayons** | Ordre des rayons dans le magasin et rayons alimentaires, communs au foyer. |
 | **Profil** | Nom, mot de passe, déconnexion. |
@@ -50,6 +50,8 @@ Supprimés : Inspiration, Listes et favoris (les tags les remplacent), Produits 
 - Le midi contient une recette, un raccourci (Soupe, Wraps, Tartines, Salade) ou un texte.
 - Après un choix, l'écran passe à la prochaine case vide.
 - Les ingrédients des recettes de la semaine s'ajoutent aux courses en une fois. Le nombre de personnes se règle à ce moment : 4 par défaut pour un jour, 10 pour le midi. La liste des ingrédients s'affiche ensuite, et ce qui est déjà à la maison se décoche avant l'ajout.
+- Le bouton « Aux courses » d'une fiche recette ouvre la même liste, pour le nombre de personnes choisi sur la fiche.
+- Un produit « toujours à la maison » y est décoché d'office, et se recoche au besoin. Le connecteur le laisse de côté.
 
 ### Recettes et produits
 

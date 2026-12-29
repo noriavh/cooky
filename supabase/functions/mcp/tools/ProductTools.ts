@@ -31,7 +31,7 @@ export class ProductTools implements IToolset {
     server.registerTool("create_product", {
       title: "Créer un produit",
       description: "Crée un produit, avec le rayon où il se trouve en magasin. Refusé si un produit du même nom existe déjà, au singulier ou au pluriel : chercher d'abord avec search_products.",
-      inputSchema: z.object({ name: z.string().trim().min(1).max(200), aisle: this.Aisle(), default_unit: this.Unit() }),
+      inputSchema: z.object({ name: z.string().trim().min(1).max(200), aisle: this.Aisle(), default_unit: this.Unit(), always_at_home: this.AlwaysAtHome() }),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     }, async (input) => {
       const existing = (await this.products.Shelf()).Named(input.name);
@@ -42,8 +42,8 @@ export class ProductTools implements IToolset {
     server.registerTool("update_product", {
       title: "Modifier un produit",
       description:
-        "Modifie le nom, le rayon ou l'unité par défaut d'un produit. Seuls les champs fournis changent.",
-      inputSchema: z.object({ product_id: z.uuid(), name: z.string().trim().min(1).max(200).optional(), aisle: this.Aisle().optional(), default_unit: this.Unit() })
+        "Modifie le nom, le rayon ou l'unité par défaut d'un produit, ou dit s'il est toujours à la maison. Seuls les champs fournis changent.",
+      inputSchema: z.object({ product_id: z.uuid(), name: z.string().trim().min(1).max(200).optional(), aisle: this.Aisle().optional(), default_unit: this.Unit(), always_at_home: this.AlwaysAtHome() })
         .refine(({ product_id: _, ...fields }) => Object.values(fields).some((value) => value !== undefined), "Aucun champ à modifier"),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     }, async ({ product_id, ...input }) =>
@@ -56,6 +56,10 @@ export class ProductTools implements IToolset {
 
   private Aisle() {
     return z.string().min(1).describe("Rayon, tel que donné par list_reference_values");
+  }
+
+  private AlwaysAtHome() {
+    return z.boolean().optional().describe("Toujours à la maison : laissé de côté quand la semaine s'ajoute aux courses");
   }
 
   private Unit() {

@@ -10,6 +10,7 @@ export interface NeededProduct {
   id: string;
   name: string;
   amount: string;
+  isAlwaysHome: boolean;
 }
 
 export interface NeededAisle {
@@ -23,7 +24,7 @@ interface Portion {
   factor: number;
 }
 
-export class WeekIngredients {
+export class NeededIngredients {
   constructor(
     private readonly dishes: ServedRecipe[],
     private readonly aisles: Aisle[],
@@ -50,8 +51,13 @@ export class WeekIngredients {
   private Products(portions: Map<string, Portion[]>, aisleId: string): NeededProduct[] {
     return [...portions.values()]
       .filter(([first]) => first.ingredient.shopping_products.aisle_id === aisleId)
-      .map((group) => ({ id: group[0].ingredient.product_id, name: group[0].ingredient.shopping_products.name, amount: this.Amount(group) }))
+      .map((group) => this.Product(group))
       .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  }
+
+  private Product(portions: Portion[]): NeededProduct {
+    const { name, is_always_home } = portions[0].ingredient.shopping_products;
+    return { id: portions[0].ingredient.product_id, name, amount: this.Amount(portions), isAlwaysHome: is_always_home };
   }
 
   private Amount(portions: Portion[]): string {

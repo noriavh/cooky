@@ -87,6 +87,7 @@ SELECT public.add_shopping_items((SELECT jsonb_agg(jsonb_build_object('product_i
 SELECT pg_temp.expect('un produit coché repart de zéro', (SELECT quantity = 1 AND NOT checked FROM public.shopping_list_items));
 
 -- Semaine vers courses, une seule fois
+UPDATE public.shopping_products SET is_always_home = false WHERE is_always_home;
 DELETE FROM public.shopping_list_items;
 INSERT INTO public.planned_dishes (date, recipe_id) SELECT '2030-01-03', recipe FROM people;
 INSERT INTO public.weekly_lunches (week_start, recipe_id) SELECT '2029-12-31', recipe FROM people;
@@ -103,6 +104,18 @@ UPDATE public.planned_dishes SET shopped_at = NULL WHERE date = '2030-01-03';
 SELECT public.shop_week('[{"date": "2030-01-03", "servings": 4}]', NULL, ARRAY(SELECT product_id FROM public.ingredients WHERE recipe_id = (SELECT recipe FROM people) ORDER BY position LIMIT 2));
 SELECT pg_temp.expect('les produits décochés ne sont pas ajoutés', (SELECT count(*) > 0 FROM public.shopping_list_items) AND NOT EXISTS (
   SELECT 1 FROM public.shopping_list_items WHERE product_id IN (SELECT product_id FROM public.ingredients WHERE recipe_id = (SELECT recipe FROM people) ORDER BY position LIMIT 2)));
+
+DELETE FROM public.shopping_list_items;
+UPDATE public.planned_dishes SET shopped_at = NULL WHERE date = '2030-01-03';
+UPDATE public.shopping_products SET is_always_home = true WHERE id = (SELECT product_id FROM public.ingredients WHERE recipe_id = (SELECT recipe FROM people) ORDER BY position LIMIT 1);
+SELECT public.shop_week('[{"date": "2030-01-03", "servings": 4}]');
+SELECT pg_temp.expect('sans choix, ce qui est toujours à la maison n''est pas ajouté', (SELECT count(*) > 0 FROM public.shopping_list_items) AND NOT EXISTS (
+  SELECT 1 FROM public.shopping_list_items AS item JOIN public.shopping_products AS product ON product.id = item.product_id WHERE product.is_always_home));
+DELETE FROM public.shopping_list_items;
+UPDATE public.planned_dishes SET shopped_at = NULL WHERE date = '2030-01-03';
+SELECT public.shop_week('[{"date": "2030-01-03", "servings": 4}]', NULL, '{}');
+SELECT pg_temp.expect('un produit toujours à la maison peut être recoché', EXISTS (
+  SELECT 1 FROM public.shopping_list_items AS item JOIN public.shopping_products AS product ON product.id = item.product_id WHERE product.is_always_home));
 
 -- Recette en une transaction
 DO $$

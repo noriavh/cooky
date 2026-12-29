@@ -36,7 +36,7 @@ export class WeekTools implements IToolset {
     server.registerTool("add_week_to_shopping_list", {
       title: "Ajouter la semaine aux courses",
       description:
-        "Ajoute à la liste de courses les ingrédients des recettes prévues aux dates données, pour le nombre de personnes voulu. Une recette déjà ajoutée ne l'est pas deux fois. Demander d'abord à l'utilisateur quels jours et combien de personnes.",
+        "Ajoute à la liste de courses les ingrédients des recettes prévues aux dates données, pour le nombre de personnes voulu. Une recette déjà ajoutée ne l'est pas deux fois. Les produits toujours à la maison (always_at_home) sont laissés de côté : le dire à l'utilisateur, et ajouter avec add_shopping_items ceux qui lui manquent. Demander d'abord à l'utilisateur quels jours et combien de personnes.",
       inputSchema: z.object({
         days: z.array(this.Servings(4)).max(31).default([]),
         week_lunch: this.Servings(10).optional().describe("Le midi de la semaine de cette date"),

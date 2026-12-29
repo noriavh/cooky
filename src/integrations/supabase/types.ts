@@ -487,6 +487,7 @@ export type Database = {
           aisle_id: string
           created_at: string
           id: string
+          is_always_home: boolean
           name: string
           unit_id: string | null
           updated_at: string
@@ -495,6 +496,7 @@ export type Database = {
           aisle_id: string
           created_at?: string
           id?: string
+          is_always_home?: boolean
           name: string
           unit_id?: string | null
           updated_at?: string
@@ -503,6 +505,7 @@ export type Database = {
           aisle_id?: string
           created_at?: string
           id?: string
+          is_always_home?: boolean
           name?: string
           unit_id?: string | null
           updated_at?: string

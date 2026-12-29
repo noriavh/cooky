@@ -9,6 +9,7 @@ import type { Product } from '@/domain/Rows';
 import { useCreateProduct, useProducts } from '@/hooks/useProducts';
 import { useAisles } from '@/hooks/useReferences';
 import { showFailure } from '@/lib/failure';
+import AlwaysHomeField from './AlwaysHomeField';
 import NonFoodNotice from './NonFoodNotice';
 
 export type ProductPanelMode = 'find' | 'new';
@@ -36,6 +37,7 @@ const NewProductForm = ({ name: initialName, foodOnly, onPick }: NewProductFormP
   const createProduct = useCreateProduct();
   const [name, setName] = useState(initialName);
   const [aisleId, setAisleId] = useState('');
+  const [isAlwaysHome, setIsAlwaysHome] = useState(false);
   const catalog = new ProductChoice(products, foodOnly);
   const known = catalog.Named(name);
   const refused = catalog.Refused(name);
@@ -45,7 +47,7 @@ const NewProductForm = ({ name: initialName, foodOnly, onPick }: NewProductFormP
     if (refused) return;
     if (known) return onPick(known);
     createProduct.mutate(
-      { name: capitalized(name), aisle_id: aisleId, unit_id: null },
+      { name: capitalized(name), aisle_id: aisleId, unit_id: null, is_always_home: isAlwaysHome },
       { onSuccess: onPick, onError: showFailure("Le produit n'a pas été créé") },
     );
   };
@@ -60,14 +62,17 @@ const NewProductForm = ({ name: initialName, foodOnly, onPick }: NewProductFormP
       ) : known ? (
         <p className="text-sm text-muted-foreground">Ce produit existe déjà : « {known.name} ».</p>
       ) : (
-        <FormField label="Rayon">
-          <SelectField label="Rayon" value={aisleId} onChange={(event) => setAisleId(event.target.value)} required>
-            <option value="">Choisir un rayon</option>
-            {aisles.filter((aisle) => !foodOnly || aisle.is_food).map((aisle) => (
-              <option key={aisle.id} value={aisle.id}>{aisle.name}</option>
-            ))}
-          </SelectField>
-        </FormField>
+        <>
+          <FormField label="Rayon">
+            <SelectField label="Rayon" value={aisleId} onChange={(event) => setAisleId(event.target.value)} required>
+              <option value="">Choisir un rayon</option>
+              {aisles.filter((aisle) => !foodOnly || aisle.is_food).map((aisle) => (
+                <option key={aisle.id} value={aisle.id}>{aisle.name}</option>
+              ))}
+            </SelectField>
+          </FormField>
+          <AlwaysHomeField checked={isAlwaysHome} onChange={setIsAlwaysHome} />
+        </>
       )}
       <Button type="submit" size="lg" className="mt-1" disabled={!name.trim() || !!refused || (!known && !aisleId) || createProduct.isPending}>
         {known ? 'Ajouter ce produit' : 'Créer et ajouter'}

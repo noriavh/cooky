@@ -36,6 +36,6 @@ Deno.test("chaque conséquence a son avertissement", () => {
 });
 
 Deno.test("les doublons possibles sont regroupés", () => {
-  const products = ["Epinard", "Épinards", "Carotte"].map((name) => new Product(name, name, new ProductPlacement(new ProductAisle("Fruits et légumes", true), null, null)));
+  const products = ["Epinard", "Épinards", "Carotte"].map((name) => new Product(name, name, new ProductPlacement(new ProductAisle("Fruits et légumes", true), null, null, false)));
   assertEquals(new ProductDuplicates(products).Groups().map((group) => group.map((product) => product.Name())), [["Epinard", "Épinards"]]);
 });

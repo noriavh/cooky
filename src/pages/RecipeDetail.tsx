@@ -6,13 +6,13 @@ import ActionMenu from '@/components/common/ActionMenu';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { EmptyState } from '@/components/common/Controls';
 import RecipePhotoFrame from '@/components/recipes/RecipePhotoFrame';
+import ShopRecipePanel from '@/components/recipes/ShopRecipePanel';
 import { Button } from '@/components/ui/button';
 import PlanRecipePanel from '@/components/week/PlanRecipePanel';
 import { Quantity } from '@/domain/Quantity';
 import { RecipeCard } from '@/domain/RecipeCard';
 import type { Recipe } from '@/domain/Rows';
 import { useDeleteRecipe, useRecipe } from '@/hooks/useRecipes';
-import { useAddToShopping } from '@/hooks/useShopping';
 import { StoredPhoto } from '@/lib/RecipePhotoFile';
 import { showFailure } from '@/lib/failure';
 import { cn } from '@/lib/utils';
@@ -67,10 +67,10 @@ const RecipeDetail = () => {
   const navigate = useNavigate();
   const { data: recipe, isLoading } = useRecipe(id);
   const deleteRecipe = useDeleteRecipe();
-  const addToShopping = useAddToShopping();
   const [chosenServings, setChosenServings] = useState<number | null>(null);
   const [tab, setTab] = useState<'ingredients' | 'steps'>('ingredients');
   const [isPlanning, setIsPlanning] = useState(false);
+  const [isShopping, setIsShopping] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
 
@@ -99,23 +99,6 @@ const RecipeDetail = () => {
     setIsAdded(false);
   };
 
-  const shop = () => {
-    const items = recipe.ingredients.map(({ product_id, quantity, unit_id }) => ({
-      product_id,
-      quantity: quantity === null ? null : quantity * scaled(recipe, servings),
-      unit_id,
-    }));
-    addToShopping.mutate(items, {
-      onSuccess: () => {
-        setIsAdded(true);
-        toast.success(`${items.length} ingrédient${items.length > 1 ? 's' : ''} dans les courses`, {
-          action: { label: 'Voir', onClick: () => navigate('/shopping') },
-        });
-      },
-      onError: showFailure("Les ingrédients n'ont pas été ajoutés"),
-    });
-  };
-
   const exportPdf = async () => {
     try {
       const [{ jsPDF }, { RecipePdf }] = await Promise.all([import('jspdf'), import('@/lib/RecipePdf')]);
@@ -137,7 +120,7 @@ const RecipeDetail = () => {
 
   const roundButton = 'grid h-11 w-11 place-items-center rounded-full bg-white/95 text-foreground';
   const shopIcon = isAdded ? <Check /> : <ShoppingCart />;
-  const canShop = recipe.ingredients.length > 0 && !isAdded && !addToShopping.isPending;
+  const canShop = recipe.ingredients.length > 0 && !isAdded;
   const source = recipe.source_url && /^https?:\/\//.test(recipe.source_url) && (
     <a href={recipe.source_url} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-1.5 text-sm font-semibold text-primary md:h-auto">
       <ExternalLink className="h-4 w-4" />
@@ -205,7 +188,7 @@ const RecipeDetail = () => {
             <CalendarPlus />
             Planifier
           </Button>
-          <Button size="lg" className="flex-1" onClick={shop} disabled={!canShop}>
+          <Button size="lg" className="flex-1" onClick={() => setIsShopping(true)} disabled={!canShop}>
             {shopIcon}
             {isAdded ? 'Ajouté' : 'Aux courses'}
           </Button>
@@ -253,7 +236,7 @@ const RecipeDetail = () => {
               {source}
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button onClick={shop} disabled={!canShop}>
+              <Button onClick={() => setIsShopping(true)} disabled={!canShop}>
                 {shopIcon}
                 {isAdded ? 'Ajouté aux courses' : 'Ajouter aux courses'}
               </Button>
@@ -271,6 +254,7 @@ const RecipeDetail = () => {
       </div>
 
       <PlanRecipePanel recipe={recipe} open={isPlanning} onClose={() => setIsPlanning(false)} />
+      <ShopRecipePanel recipe={recipe} servings={servings} open={isShopping} onClose={() => setIsShopping(false)} onAdded={() => setIsAdded(true)} />
       <ConfirmDialog
         open={isDeleting}
         onClose={() => setIsDeleting(false)}

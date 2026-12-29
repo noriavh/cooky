@@ -8,6 +8,7 @@ export interface ProductDraft {
   name: string;
   aisle_id: string;
   unit_id: string | null;
+  is_always_home: boolean;
 }
 
 export interface MergeSide {

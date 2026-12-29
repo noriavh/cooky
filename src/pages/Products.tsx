@@ -14,7 +14,7 @@ import { useStoredState } from '@/hooks/useStoredState';
 import { showFailure } from '@/lib/failure';
 import { cn } from '@/lib/utils';
 
-type Show = 'all' | 'essential' | 'season';
+type Show = 'all' | 'essential' | 'home' | 'season';
 
 const Products = () => {
   const { data: products = [], isLoading, isError } = useProducts();
@@ -37,6 +37,7 @@ const Products = () => {
     (product) =>
       (searched.IsEmpty() || searched.IsWithin(product.name)) &&
       (show !== 'essential' || product.essential_products) &&
+      (show !== 'home' || product.is_always_home) &&
       (show !== 'season' || inSeason.has(product.id)) &&
       (!aisleId || product.aisle_id === aisleId),
   );
@@ -71,6 +72,7 @@ const Products = () => {
         <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-4 md:gap-2 md:px-7">
           <Chip on={show === 'all'} onClick={() => setShow('all')}>Tout</Chip>
           <Chip on={show === 'essential'} onClick={() => setShow('essential')}>Essentiels</Chip>
+          <Chip on={show === 'home'} onClick={() => setShow('home')}>À la maison</Chip>
           <Chip on={show === 'season'} onClick={() => setShow('season')}>De saison</Chip>
           {aisleSelect('h-[34px] md:h-9')}
         </div>

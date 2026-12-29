@@ -4,13 +4,14 @@ import { DietScale } from '../../src/domain/DietScale.ts';
 import { Duration } from '../../src/domain/Duration.ts';
 import { WeekSlots } from '../../src/domain/Meal.ts';
 import { CurrentWeek, PlanningWeek } from '../../src/domain/PlanningWeek.ts';
+import { NeededIngredients } from '../../src/domain/NeededIngredients.ts';
 import { ProductCatalog } from '../../src/domain/ProductCatalog.ts';
 import { ProductChoice } from '../../src/domain/ProductChoice.ts';
 import { ProductEntry } from '../../src/domain/ProductEntry.ts';
 import { Quantity } from '../../src/domain/Quantity.ts';
 import { SearchText } from '../../src/domain/SearchText.ts';
 import { Seasons } from '../../src/domain/Seasons.ts';
-import { WeekIngredients } from '../../src/domain/WeekIngredients.ts';
+import { ShoppingPick } from '../../src/domain/ShoppingPick.ts';
 
 const units = [
   { id: 'g', name: 'gramme', abbreviation: 'g' },
@@ -81,11 +82,21 @@ Deno.test('les ingrédients de la semaine sont additionnés par produit et rang�
     { recipe: { servings: 2, ingredients: [row('Riz', 'sec', 100, gram), row('Riz', 'sec', 1)] }, servings: 10 },
   ];
   const aisles = [{ id: 'frais', name: 'Frais' }, { id: 'vide', name: 'Vide' }, { id: 'sec', name: 'Sec' }];
-  const needed = new WeekIngredients(dishes as never, aisles as never).Aisles();
+  const needed = new NeededIngredients(dishes as never, aisles as never).Aisles();
   assertEquals(needed.map((aisle) => [aisle.name, ...aisle.products.map((product) => `${product.name} ${product.amount}`)]), [
     ['Frais', 'Oignon 0,5'],
     ['Sec', 'Riz 600 g + 5', 'Sel '],
   ]);
+});
+
+Deno.test('ce qui est toujours à la maison est décoché, sauf choix contraire', () => {
+  const product = (id: string, is_always_home: boolean) => ({
+    product_id: id, quantity: 1, units: null, shopping_products: { name: id, aisle_id: 'sec', is_always_home },
+  });
+  const dishes = [{ recipe: { servings: 4, ingredients: [product('Sel', true), product('Orzo', false), product('Riz', true)] }, servings: 4 }];
+  const needed = new NeededIngredients(dishes as never, [{ id: 'sec', name: 'Sec' }] as never).Aisles();
+  assertEquals([new ShoppingPick(needed).Count(), new ShoppingPick(needed).Excluded()], [1, ['Riz', 'Sel']]);
+  assertEquals(new ShoppingPick(needed, { Sel: true, Orzo: false }).Excluded(), ['Orzo', 'Riz']);
 });
 
 Deno.test('les quantités suivent le nombre de personnes', () => {

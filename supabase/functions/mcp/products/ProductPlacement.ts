@@ -5,6 +5,7 @@ export class ProductPlacement {
     private readonly aisle: ProductAisle,
     private readonly unitId: string | null,
     private readonly unitName: string | null,
+    private readonly isAlwaysHome: boolean,
   ) {}
 
   Aisle(): ProductAisle {
@@ -16,6 +17,6 @@ export class ProductPlacement {
   }
 
   Serialize(): Record<string, unknown> {
-    return { aisle: this.aisle.Name(), food: this.aisle.IsFood(), default_unit: this.unitName };
+    return { aisle: this.aisle.Name(), food: this.aisle.IsFood(), default_unit: this.unitName, always_at_home: this.isAlwaysHome };
   }
 }

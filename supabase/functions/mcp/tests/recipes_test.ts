@@ -10,7 +10,7 @@ import { IngredientLines } from "../recipes/IngredientLines.ts";
 
 const units = new CatalogList("Unité", [new CatalogEntry("u-g", "gramme", "g"), new CatalogEntry("u-cs", "cuillère à soupe", "c.s.")]);
 const product = (id: string, name: string, aisle: string) =>
-  new Product(id, name, new ProductPlacement(new ProductAisle(aisle, true), null, null));
+  new Product(id, name, new ProductPlacement(new ProductAisle(aisle, true), null, null, false));
 const shelf = new ProductShelf([
   product("p-boeuf", "Bœuf haché", "Viande"),
   product("p-lait", "Lait", "Crèmerie"),

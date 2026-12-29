@@ -6,7 +6,7 @@ import type { Recipe } from '@/domain/Rows';
 const RECIPE_SELECT = `
   *,
   origins (*),
-  ingredients (*, units (*), shopping_products (id, name, aisle_id)),
+  ingredients (*, units (*), shopping_products (id, name, aisle_id, is_always_home)),
   steps (*),
   recipe_tags (tags (*))
 `;

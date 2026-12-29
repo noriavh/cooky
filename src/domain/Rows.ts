@@ -24,7 +24,7 @@ export interface ProductSummary {
 
 export interface Ingredient extends Tables<'ingredients'> {
   units: Unit | null;
-  shopping_products: ProductSummary;
+  shopping_products: ProductSummary & Pick<Tables<'shopping_products'>, 'is_always_home'>;
 }
 
 export interface Recipe extends Tables<'recipes'> {
