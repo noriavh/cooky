@@ -10,3 +10,6 @@ dist/
 
 # IDE
 .idea/
+
+# Données personnelles exportées
+/migration/
