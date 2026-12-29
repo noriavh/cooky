@@ -43,4 +43,4 @@ Les emails « mot de passe oublié » ne partent pas : ils arrivent dans http://
 - Les photos des recettes viennent du vrai site, en lecture. Une photo ajoutée en local reste en local.
 - Le connecteur Claude de claude.ai continue de parler au vrai site.
 - `rebuild` a besoin de la copie de données dans `migration/local/data`, non versionnée.
-- `.env.development.local` dirige l'application vers la base locale. Le supprimer la ramène sur la vraie base, qui n'a pas encore la nouvelle structure.
+- `.env.development.local` dirige l'application vers la base locale. Sans lui, `npm run dev` travaille sur la vraie base.
