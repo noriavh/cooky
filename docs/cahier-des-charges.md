@@ -135,6 +135,7 @@ De 31 tables à 18, puis 19 avec les bases d'une recette.
 5. **Tests en local** par Claude, puis par Benoit.
 6. **Mise en ligne**, sur accord : sauvegarde, fermeture des inscriptions, migration, application et connecteur ensemble. Faite le 29 décembre 2026.
 7. **Suppression des autres comptes**, sur accord explicite. Seule étape irréversible, après la mise en ligne. Faite le 29 décembre 2026, avec le retrait des sept anciennes fonctions.
+8. **Bases de recettes** : développement, puis découpage des recettes existantes en huit bases. Mis en ligne le 29 décembre 2026.
 
 Clés devenues inutiles, retirées de Supabase le 29 décembre 2026 : ElevenLabs, Firecrawl, Gemini et mot de passe d'administration.
 
