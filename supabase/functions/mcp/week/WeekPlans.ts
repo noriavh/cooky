@@ -9,6 +9,9 @@ import type { MealServings } from "./MealServings.ts";
 import { WeekPlan } from "./WeekPlan.ts";
 
 export class WeekPlans implements IWeekPlans {
+  private readonly columns =
+    "*, recipes (id, title, recipe_bases!recipe_bases_recipe_id_fkey (base:recipes!recipe_bases_base_id_fkey (id, title, ready_product:shopping_products!recipes_ready_product_id_fkey (name))))";
+
   constructor(private readonly client: SupabaseClient) {}
 
   async Including(date: string): Promise<WeekPlan> {
@@ -16,11 +19,11 @@ export class WeekPlans implements IWeekPlans {
     const [dishes, lunches] = await Promise.all([
       new QueryRows<MealRow>(
         "Lecture de la semaine",
-        this.client.from("planned_dishes").select("*, recipes (id, title)").in("date", week.Days()),
+        this.client.from("planned_dishes").select(this.columns).in("date", week.Days()),
       ).All(),
       new QueryRows<MealRow>(
         "Lecture du midi de la semaine",
-        this.client.from("weekly_lunches").select("*, recipes (id, title)").eq("week_start", week.Monday()),
+        this.client.from("weekly_lunches").select(this.columns).eq("week_start", week.Monday()),
       ).All(),
     ]);
     return new WeekPlan(week, dishes, lunches);
@@ -42,10 +45,11 @@ export class WeekPlans implements IWeekPlans {
     );
   }
 
-  async ShoppedCount(days: MealServings[], lunch: MealServings | undefined): Promise<number> {
+  async ShoppedCount(days: MealServings[], lunch: MealServings | undefined, boughtBases: string[]): Promise<number> {
     const { data, error } = await this.client.rpc("shop_week", {
       p_days: days,
       p_lunch: lunch ? { week_start: new CalendarWeek(lunch.date).Monday(), servings: lunch.servings } : null,
+      p_bought: boughtBases,
     });
     if (error) throw new DatabaseFailure("Ajout de la semaine aux courses", error.code, error.message);
     return data;

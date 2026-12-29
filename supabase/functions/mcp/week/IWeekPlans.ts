@@ -6,5 +6,5 @@ export interface IWeekPlans {
   Including(date: string): Promise<WeekPlan>;
   SaveDays(meals: MealInput[]): Promise<void>;
   SaveLunch(meal: MealInput): Promise<void>;
-  ShoppedCount(days: MealServings[], lunch: MealServings | undefined): Promise<number>;
+  ShoppedCount(days: MealServings[], lunch: MealServings | undefined, boughtBases: string[]): Promise<number>;
 }

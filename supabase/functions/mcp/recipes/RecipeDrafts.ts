@@ -6,6 +6,7 @@ import { IngredientLines } from "./IngredientLines.ts";
 import type { IRecipeDrafts } from "./IRecipeDrafts.ts";
 import { RecipeDraft } from "./RecipeDraft.ts";
 import type { RecipeInput } from "./RecipeInput.ts";
+import { RecipeLinks } from "./RecipeLinks.ts";
 
 export class RecipeDrafts implements IRecipeDrafts {
   constructor(
@@ -14,17 +15,27 @@ export class RecipeDrafts implements IRecipeDrafts {
   ) {}
 
   async Draft(input: RecipeInput): Promise<RecipeDraft> {
-    const { origin, tags, ingredients, steps, ...fields } = input;
+    const { origin, tags, ingredients, steps, bases, ready_product, ...fields } = input;
     return new RecipeDraft(
-      origin === undefined ? fields : { ...fields, origin_id: await this.OriginId(origin) },
+      {
+        ...fields,
+        ...(origin !== undefined && { origin_id: await this.OriginId(origin) }),
+        ...(ready_product !== undefined && (await this.ReadyFields(ready_product))),
+      },
       ingredients && (await this.Lines(ingredients)),
       steps,
-      tags && (await this.TagIds(tags)),
+      new RecipeLinks(tags && (await this.TagIds(tags)), bases),
     );
   }
 
   private async OriginId(origin: string | null): Promise<string | null> {
     return origin === null ? null : (await this.catalog.Origins()).IdOf(origin);
+  }
+
+  private async ReadyFields(ready: IngredientInput | null): Promise<Record<string, unknown>> {
+    if (ready === null) return { ready_product_id: null, ready_quantity: null, ready_unit_id: null };
+    const [line] = (await this.Lines([ready])).Serialize();
+    return { ready_product_id: line.product_id, ready_quantity: line.quantity ?? 1, ready_unit_id: line.unit_id };
   }
 
   private async TagIds(tags: string[]): Promise<string[]> {

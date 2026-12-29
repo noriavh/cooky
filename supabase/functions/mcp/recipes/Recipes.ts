@@ -8,8 +8,11 @@ import type { RecipeDraft } from "./RecipeDraft.ts";
 import type { RecipeRow } from "./RecipeRow.ts";
 
 export class Recipes implements IRecipes {
-  private readonly columns =
-    "*, origins (name), ingredients (*, units (name), shopping_products (name)), steps (content, position), recipe_tags (tags (name))";
+  private readonly content =
+    "*, ingredients (*, units (name), shopping_products (name)), steps (content, position, is_title), ready_product:shopping_products!recipes_ready_product_id_fkey (id, name), ready_unit:units!recipes_ready_unit_id_fkey (name)";
+  private readonly bases = "recipe_bases!recipe_bases_recipe_id_fkey";
+  private readonly base = "base:recipes!recipe_bases_base_id_fkey";
+  private readonly users = "used_in:recipe_bases!recipe_bases_base_id_fkey (recipe:recipes!recipe_bases_recipe_id_fkey (id, title))";
 
   constructor(
     private readonly client: SupabaseClient,
@@ -21,7 +24,7 @@ export class Recipes implements IRecipes {
       "Lecture des recettes",
       (from, to) =>
         this.client.from("recipes")
-          .select("*, ingredients (shopping_products (name))")
+          .select(`*, ingredients (shopping_products (name)), ${this.bases} (quantity, ${this.base} (*, ingredients (shopping_products (name))))`)
           .order("title").order("id").range(from, to),
     ).All();
     return rows.map((row) => new Recipe(row, this.origin));
@@ -30,9 +33,14 @@ export class Recipes implements IRecipes {
   async WithId(id: string): Promise<Recipe> {
     const rows = await new QueryRows<RecipeRow>(
       "Lecture de la recette",
-      this.client.from("recipes").select(this.columns).eq("id", id)
+      this.client.from("recipes")
+        .select(`${this.content}, origins (name), recipe_tags (tags (name)), ${this.bases} (quantity, position, ${this.base} (${this.content})), ${this.users}`)
+        .eq("id", id)
         .order("position", { referencedTable: "ingredients" })
-        .order("position", { referencedTable: "steps" }),
+        .order("position", { referencedTable: "steps" })
+        .order("position", { referencedTable: "recipe_bases" })
+        .order("position", { referencedTable: "recipe_bases.base.ingredients" })
+        .order("position", { referencedTable: "recipe_bases.base.steps" }),
     ).All();
     if (rows.length === 0) throw new Error(`Aucune recette avec l'identifiant ${id}`);
     return new Recipe(rows[0], this.origin);

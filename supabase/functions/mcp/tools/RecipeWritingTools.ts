@@ -17,13 +17,13 @@ export class RecipeWritingTools implements IToolset {
     server.registerTool("create_recipe", {
       title: "Créer une recette",
       description:
-        "Crée une recette. Chaque ingrédient doit être un produit Cooky existant, d'un rayon alimentaire : sinon la recette est refusée, et la réponse nomme les produits manquants avec les plus proches. Mettre les précisions (haché, à température ambiante) dans les étapes, pas dans le nom de l'ingrédient.",
+        "Crée une recette. Chaque ingrédient doit être un produit Cooky existant, d'un rayon alimentaire : sinon la recette est refusée, et la réponse nomme les produits manquants avec les plus proches. Mettre les précisions (haché, à température ambiante) dans les étapes, pas dans le nom de l'ingrédient. Quand une préparation existe déjà comme recette (pâte, sauce), la mettre dans bases plutôt que recopier ses ingrédients et ses étapes. Une base ne peut pas contenir d'autres bases.",
       inputSchema: z.object({
         title: schema.Title(),
         ...schema.Fields(),
-        ingredients: schema.Ingredients().min(1),
+        ingredients: schema.Ingredients().default([]),
         steps: schema.Steps().min(1),
-      }),
+      }).refine(({ ingredients, bases }) => ingredients.length > 0 || bases?.length, "Une recette a besoin d'au moins un ingrédient ou une base"),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     }, async (input) => {
       return new JsonAnswer((await this.recipes.Created(await this.drafts.Draft(input))).Details()).Result();
@@ -32,14 +32,14 @@ export class RecipeWritingTools implements IToolset {
     server.registerTool("update_recipe", {
       title: "Modifier une recette",
       description:
-        "Modifie une recette. Seuls les champs fournis changent. Attention : ingredients, steps et tags remplacent toute la liste existante ; lire d'abord la recette avec get_recipe et renvoyer la liste complète. Chaque ingrédient doit être un produit Cooky existant, d'un rayon alimentaire, sinon rien n'est modifié.",
+        "Modifie une recette. Seuls les champs fournis changent. Attention : ingredients, steps, bases et tags remplacent toute la liste existante ; lire d'abord la recette avec get_recipe et renvoyer la liste complète. Les ingrédients et les étapes d'une base se modifient dans la recette de cette base, pas ici. Chaque ingrédient doit être un produit Cooky existant, d'un rayon alimentaire, sinon rien n'est modifié.",
       inputSchema: z.object({
         recipe_id: z.uuid(),
         title: schema.Title().optional(),
         ...schema.Fields(),
-        ingredients: schema.Ingredients().min(1).optional(),
+        ingredients: schema.Ingredients().optional(),
         steps: schema.Steps().min(1).optional(),
-      }),
+      }).refine(({ ingredients, bases }) => ingredients?.length !== 0 || bases?.length, "Une recette a besoin d'au moins un ingrédient ou une base"),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     }, async ({ recipe_id, ...input }) => {
       return new JsonAnswer((await this.recipes.Updated(recipe_id, await this.drafts.Draft(input))).Details()).Result();

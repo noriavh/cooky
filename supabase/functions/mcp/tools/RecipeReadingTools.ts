@@ -12,7 +12,7 @@ export class RecipeReadingTools implements IToolset {
     server.registerTool("search_recipes", {
       title: "Chercher des recettes",
       description:
-        "Cherche dans les recettes du foyer. La recherche porte sur le titre et les ingrédients, sans tenir compte des accents.",
+        "Cherche dans les recettes du foyer. La recherche porte sur le titre et les ingrédients, y compris ceux des bases, sans tenir compte des accents.",
       inputSchema: z.object({
         query: z.string().default("").describe("Un mot du titre ou un ingrédient ; vide pour tout lister"),
         recipe_type: new RecipeSchema().Type().optional(),
@@ -26,7 +26,7 @@ export class RecipeReadingTools implements IToolset {
 
     server.registerTool("get_recipe", {
       title: "Lire une recette",
-      description: "Donne le contenu complet d'une recette : informations, ingrédients, étapes, tags et photo.",
+      description: "Donne le contenu complet d'une recette : informations, bases, ingrédients, étapes, tags et photo. Une recette peut en contenir d'autres, ses bases, à préparer avant elle et dans l'ordre donné : leurs ingrédients et leurs étapes sont dans bases, pour la quantité que donne la base (yield_quantity, sinon base_servings) ; quantity dit ce qu'il en faut. Une étape de la forme {title} est un titre.",
       inputSchema: z.object({ recipe_id: z.uuid() }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     }, async ({ recipe_id }) => new JsonAnswer((await this.recipes.WithId(recipe_id)).Details()).Result());

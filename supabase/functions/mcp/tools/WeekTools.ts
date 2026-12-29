@@ -12,7 +12,7 @@ export class WeekTools implements IToolset {
     server.registerTool("get_week", {
       title: "Lire la semaine",
       description:
-        "Donne la semaine, du lundi au dimanche : un seul plat par jour, et un seul plat de midi pour toute la semaine. Un jour contient une recette, un choix rapide (parents, amis, boulot, sortir) ou un texte libre.",
+        "Donne la semaine, du lundi au dimanche : un seul plat par jour, et un seul plat de midi pour toute la semaine. Un jour contient une recette, un choix rapide (parents, amis, boulot, sortir) ou un texte libre. ready_made_bases donne les bases d'une recette qui existent aussi toutes faites.",
       inputSchema: z.object({ date: z.iso.date().optional().describe("Un jour de la semaine voulue ; aujourd'hui par défaut") }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     }, ({ date }) => this.Answer(date ?? this.Today()));
@@ -36,13 +36,17 @@ export class WeekTools implements IToolset {
     server.registerTool("add_week_to_shopping_list", {
       title: "Ajouter la semaine aux courses",
       description:
-        "Ajoute à la liste de courses les ingrédients des recettes prévues aux dates données, pour le nombre de personnes voulu. Une recette déjà ajoutée ne l'est pas deux fois. Les produits toujours à la maison (always_at_home) sont laissés de côté : le dire à l'utilisateur, et ajouter avec add_shopping_items ceux qui lui manquent. Demander d'abord à l'utilisateur quels jours et combien de personnes.",
+        "Ajoute à la liste de courses les ingrédients des recettes prévues aux dates données, pour le nombre de personnes voulu. Une recette déjà ajoutée ne l'est pas deux fois. Les produits toujours à la maison (always_at_home) sont laissés de côté : le dire à l'utilisateur, et ajouter avec add_shopping_items ceux qui lui manquent. Demander d'abord à l'utilisateur quels jours et combien de personnes et, pour chaque base donnée dans ready_made_bases par get_week, s'il la fait ou s'il l'achète.",
       inputSchema: z.object({
         days: z.array(this.Servings(4)).max(31).default([]),
         week_lunch: this.Servings(10).optional().describe("Le midi de la semaine de cette date"),
+        bought_bases: z.array(z.uuid()).max(50).default([]).describe(
+          "recipe_id des bases achetées toutes faites : leur produit est ajouté à la place de leurs ingrédients",
+        ),
       }).refine(({ days, week_lunch }) => days.length > 0 || week_lunch, "Aucun jour donné"),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    }, async ({ days, week_lunch }) => new JsonAnswer({ added_products: await this.plans.ShoppedCount(days, week_lunch) }).Result());
+    }, async ({ days, week_lunch, bought_bases }) =>
+      new JsonAnswer({ added_products: await this.plans.ShoppedCount(days, week_lunch, bought_bases) }).Result());
   }
 
   private Meal<Shape extends z.ZodRawShape>(choices: Shape) {

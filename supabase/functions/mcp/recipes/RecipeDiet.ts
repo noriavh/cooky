@@ -1,7 +1,7 @@
+import { DietScale } from "./DietScale.ts";
 import type { IDietIngredient } from "./IDietIngredient.ts";
 
 export class RecipeDiet {
-  private readonly hierarchy = ["vegan", "vegetarian", "pescetarian", "none"];
   private readonly aisles = new Map([
     ["viande", "none"],
     ["charcuterie", "none"],
@@ -13,19 +13,18 @@ export class RecipeDiet {
   constructor(private readonly ingredients: IDietIngredient[]) {}
 
   Value(): string {
-    const ranks = this.ingredients.map((ingredient) => Math.max(this.EggRank(ingredient), this.AisleRank(ingredient)));
-    return this.hierarchy[Math.max(0, ...ranks)];
+    return new DietScale().Strictest(this.ingredients.flatMap((ingredient) => [this.EggDiet(ingredient), this.AisleDiet(ingredient)]));
   }
 
-  private EggRank(ingredient: IDietIngredient): number {
-    return ingredient.Name().toLowerCase().includes("oeuf") ? this.hierarchy.indexOf("vegetarian") : 0;
+  private EggDiet(ingredient: IDietIngredient): string {
+    return ingredient.Name().toLowerCase().includes("oeuf") ? "vegetarian" : "vegan";
   }
 
-  private AisleRank(ingredient: IDietIngredient): number {
+  private AisleDiet(ingredient: IDietIngredient): string {
     const aisle = ingredient.AisleName().toLowerCase();
     for (const [restricted, diet] of this.aisles) {
-      if (aisle.includes(restricted)) return this.hierarchy.indexOf(diet);
+      if (aisle.includes(restricted)) return diet;
     }
-    return 0;
+    return "vegan";
   }
 }

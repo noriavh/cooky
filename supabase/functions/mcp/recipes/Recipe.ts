@@ -1,7 +1,8 @@
 import { NormalizedText } from "../shared/NormalizedText.ts";
 import { SingularWords } from "../shared/SingularWords.ts";
-import type { IngredientRow } from "./IngredientRow.ts";
 import { RecipeAddress } from "./RecipeAddress.ts";
+import { RecipeBases } from "./RecipeBases.ts";
+import { RecipeContent } from "./RecipeContent.ts";
 import type { RecipeRow } from "./RecipeRow.ts";
 
 export class Recipe {
@@ -16,7 +17,7 @@ export class Recipe {
 
   Matches(query: string, type: string | undefined): boolean {
     if (type && this.row.recipe_type !== type) return false;
-    return [this.row.title, ...this.IngredientNames()].some((text) =>
+    return [...this.Content().Names(), ...this.Bases().Names()].some((text) =>
       new NormalizedText(text).Includes(query) || new SingularWords(text).Includes(query)
     );
   }
@@ -26,9 +27,10 @@ export class Recipe {
       id: this.row.id,
       title: this.row.title,
       recipe_type: this.row.recipe_type,
-      diet: this.row.diet,
+      diet: this.Bases().Diet(this.row.diet),
       prep_time: this.row.prep_time,
       cook_time: this.row.cook_time,
+      ...this.Bases().Times(this.row.prep_time, this.row.cook_time),
       has_photo: Boolean(this.row.image_url),
       url: new RecipeAddress(this.origin, this.row.id).Page(),
     };
@@ -45,21 +47,17 @@ export class Recipe {
       source_url: this.row.source_url,
       image_url: this.row.image_url,
       tags: (this.row.recipe_tags ?? []).map((link) => link.tags?.name).filter(Boolean),
-      ingredients: this.row.ingredients.map((ingredient) => this.Ingredient(ingredient)),
-      steps: (this.row.steps ?? []).map((step) => step.content),
+      bases: this.Bases().Serialize(),
+      ...this.Content().Serialize(),
+      used_in: (this.row.used_in ?? []).map((link) => ({ recipe_id: link.recipe.id, title: link.recipe.title })),
     };
   }
 
-  private Ingredient(row: IngredientRow): Record<string, unknown> {
-    return {
-      name: row.shopping_products.name,
-      quantity: row.quantity,
-      unit: row.units?.name ?? null,
-      product_id: row.product_id,
-    };
+  private Bases(): RecipeBases {
+    return new RecipeBases(this.row.recipe_bases);
   }
 
-  private IngredientNames(): string[] {
-    return this.row.ingredients.map((ingredient) => ingredient.shopping_products.name);
+  private Content(): RecipeContent {
+    return new RecipeContent(this.row);
   }
 }
