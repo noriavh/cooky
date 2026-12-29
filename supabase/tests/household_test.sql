@@ -54,13 +54,14 @@ SELECT pg_temp.expect('l''autre membre modifie la recette', (SELECT description 
 SELECT pg_temp.refused('pas le profil de l''autre', $$UPDATE public.profiles SET username = 'x' WHERE id = (SELECT one FROM people)$$);
 
 -- Journal privé
-INSERT INTO public.journal_meals (user_id, date, slot_type) SELECT other, '2026-12-29', 'noon' FROM people;
-INSERT INTO public.journal_meal_items (meal_id, product_id) SELECT (SELECT id FROM public.journal_meals LIMIT 1), id FROM goods WHERE n = 1;
-SELECT pg_temp.expect('je vois mon journal', (SELECT count(*) = 1 FROM public.journal_meal_items));
+INSERT INTO public.journal_meals (user_id, date, slot_type) SELECT other, '2030-01-01', 'noon' FROM people;
+INSERT INTO public.journal_meal_items (meal_id, product_id) SELECT (SELECT id FROM public.journal_meals WHERE date = '2030-01-01'), id FROM goods WHERE n = 1;
+SELECT pg_temp.expect('je vois mon journal', (SELECT count(*) = 1 FROM public.journal_meal_items WHERE meal_id = (SELECT id FROM public.journal_meals WHERE date = '2030-01-01')));
 RESET role;
 SELECT pg_temp.act_as((SELECT one FROM people));
-SELECT pg_temp.expect('pas le journal de l''autre', (SELECT count(*) = 0 FROM public.journal_meals) AND (SELECT count(*) = 0 FROM public.journal_meal_items));
-SELECT pg_temp.refused('pas d''écriture au nom de l''autre', $$INSERT INTO public.journal_meals (user_id, date, slot_type) SELECT other, '2026-12-28', 'noon' FROM people$$);
+SELECT pg_temp.expect('pas le journal de l''autre', NOT EXISTS (SELECT 1 FROM public.journal_meals WHERE user_id <> (SELECT one FROM people))
+  AND NOT EXISTS (SELECT 1 FROM public.journal_meal_items WHERE meal_id NOT IN (SELECT id FROM public.journal_meals)));
+SELECT pg_temp.refused('pas d''écriture au nom de l''autre', $$INSERT INTO public.journal_meals (user_id, date, slot_type) SELECT other, '2030-01-02', 'noon' FROM people$$);
 
 -- Règles
 SELECT pg_temp.refused('ingrédient sans produit', $$INSERT INTO public.ingredients (recipe_id, position) SELECT recipe, 99 FROM people$$);
