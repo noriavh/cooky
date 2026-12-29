@@ -1,7 +1,7 @@
 #!/bin/bash
 # Base Supabase locale de Cooky, séparée de la production (voir docs/local.md).
 #   scripts/local-db.sh start    démarre la base (données conservées)
-#   scripts/local-db.sh rebuild  repart de la copie de données et rejoue la migration « foyer unique »
+#   scripts/local-db.sh rebuild  repart de la copie de données et rejoue les migrations depuis « foyer unique »
 #   scripts/local-db.sh sync     recopie les migrations et les fonctions, puis applique les nouvelles migrations
 #   scripts/local-db.sh test     vérifie les droits et les règles de la base (rien n'est conservé)
 #   scripts/local-db.sh stop     arrête la base (données conservées)
@@ -39,6 +39,13 @@ enabled = false
 TOML
 }
 
+remove_migrations_from_household() {
+  local migration
+  for migration in "$local_dir"/supabase/migrations/*.sql; do
+    if [[ ! "$(basename "$migration")" < "$household_migration" ]]; then rm "$migration"; fi
+  done
+}
+
 query() { docker exec -i -e PGPASSWORD=postgres supabase_db_cooky-local psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -q; }
 
 run_supabase() { supabase --workdir "$local_dir" "$@"; }
@@ -58,7 +65,7 @@ case "${1:-}" in
   rebuild)
     prepare
     run_supabase stop --no-backup
-    rm "$local_dir/supabase/migrations/$household_migration"
+    remove_migrations_from_household
     run_supabase start -x "$services_off"
     python3 scripts/local_seed.py "$local_dir/data" | query
     prepare
