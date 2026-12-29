@@ -42,6 +42,10 @@ Deno.test("une unité inconnue est refusée en donnant les valeurs possibles", (
   assertEquals(units.IdOf("Cuillere a soupe"), "u-cs");
 });
 
+Deno.test("une unité est reconnue par son nom, son abréviation ou l'intitulé proposé", () => {
+  for (const name of ["gramme", "g", "gramme (g)"]) assertEquals(units.IdOf(name), "u-g");
+});
+
 Deno.test("un produit inaccessible est refusé", () => {
   assertThrows(() => new IngredientLine({ name: "Lait", product_id: "autre" }, shelf, units).Serialize(), Error, "Aucun produit accessible");
 });

@@ -20,6 +20,6 @@ export class CatalogEntry {
   }
 
   Matches(name: string): boolean {
-    return new NormalizedText(this.name).Equals(name) || (this.alias !== "" && new NormalizedText(this.alias).Equals(name));
+    return [this.name, this.alias, this.Label()].some((known) => known !== "" && new NormalizedText(known).Equals(name));
   }
 }
