@@ -118,7 +118,7 @@ De 31 tables à 18.
 6. **Mise en ligne**, sur accord : sauvegarde, fermeture des inscriptions, migration, application et connecteur ensemble. Faite le 29 décembre 2026.
 7. **Suppression des autres comptes**, sur accord explicite. Seule étape irréversible, après la mise en ligne. Faite le 29 décembre 2026, avec le retrait des sept anciennes fonctions.
 
-Après la mise en ligne, retirer les clés devenues inutiles : ElevenLabs, Firecrawl, Gemini et mot de passe d'administration.
+Clés devenues inutiles, retirées de Supabase le 29 décembre 2026 : ElevenLabs, Firecrawl, Gemini et mot de passe d'administration.
 
 ## 9. Recette de fin
 
