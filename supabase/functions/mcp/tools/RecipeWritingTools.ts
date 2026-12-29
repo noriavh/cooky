@@ -19,7 +19,7 @@ export class RecipeWritingTools implements IToolset {
     server.registerTool("create_recipe", {
       title: "Créer une recette",
       description:
-        "Crée une recette pour l'utilisateur (partagée avec sa famille s'il en a une). Les ingrédients listés dans unlinked_ingredients n'ont pas de produit Cooky : proposer de les créer avec create_product, puis de relier la recette.",
+        "Crée une recette pour l'utilisateur (partagée avec sa famille s'il en a une). Les ingrédients listés dans unlinked_ingredients n'ont pas de produit Cooky : chercher d'abord un produit proche avec search_products, sinon proposer de les créer avec create_product, puis relier la recette.",
       inputSchema: z.object({
         title: schema.Title(),
         ...schema.Fields(),

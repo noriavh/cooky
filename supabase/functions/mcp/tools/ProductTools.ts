@@ -17,7 +17,7 @@ export class ProductTools implements IToolset {
     server.registerTool("search_products", {
       title: "Chercher des produits",
       description:
-        "Cherche dans les produits : « perso » (à l'utilisateur), « famille » (partagés avec sa famille) et « global » (communs à tous les utilisateurs de Cooky).",
+        "Cherche dans les produits : « perso » (à l'utilisateur), « famille » (partagés avec sa famille) et « global » (communs à tous les utilisateurs de Cooky). Le singulier et le pluriel sont équivalents.",
       inputSchema: z.object({
         query: z.string().default(""),
         scope: z.enum(["tous", "perso", "famille", "global"]).default("tous"),
@@ -31,7 +31,7 @@ export class ProductTools implements IToolset {
 
     server.registerTool("create_product", {
       title: "Créer un produit personnel",
-      description: "Crée un produit pour l'utilisateur ou sa famille. Refusé si un produit du même nom existe déjà. Ne crée jamais de produit global.",
+      description: "Crée un produit pour l'utilisateur ou sa famille. Refusé si un produit du même nom existe déjà, au singulier ou au pluriel. Ne crée jamais de produit global.",
       inputSchema: z.object({ name: z.string().trim().min(1).max(200), ...this.Placement() }),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     }, async (input) => {

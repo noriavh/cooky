@@ -35,7 +35,7 @@ export class CookyToolsets {
       new RecipeWritingTools(recipes, new RecipeDrafts(catalog, products)),
       new RecipePhotoTools(recipes, new RemotePhotos(fetch), new PhotoAlbum(this.client, account, this.projectUrl), this.appUrl),
       new ProductTools(products, catalog),
-      new ShoppingTools(new ShoppingList(this.client, account), new ShoppingEntries(catalog, products)),
+      new ShoppingTools(new ShoppingList(this.client, account), new ShoppingEntries(catalog, products), products),
     ];
   }
 }

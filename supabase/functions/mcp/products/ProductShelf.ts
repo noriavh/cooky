@@ -1,4 +1,5 @@
 import { NormalizedText } from "../shared/NormalizedText.ts";
+import { SingularWords } from "../shared/SingularWords.ts";
 import type { Product } from "./Product.ts";
 
 export class ProductShelf {
@@ -9,7 +10,18 @@ export class ProductShelf {
   }
 
   Named(name: string): Product | undefined {
-    return this.products.find((product) => new NormalizedText(product.Name()).Equals(name));
+    return this.products.find((product) => new NormalizedText(product.Name()).Equals(name)) ??
+      this.products.find((product) => new SingularWords(product.Name()).Equals(name));
+  }
+
+  Similar(name: string): Product[] {
+    const words = new SingularWords(name);
+    return this.products
+      .filter((product) => words.SharedCount(product.Name()) > 0)
+      .sort((one, other) =>
+        words.SharedCount(other.Name()) - words.SharedCount(one.Name()) || one.Name().length - other.Name().length
+      )
+      .slice(0, 5);
   }
 
   WithId(id: string): Product {

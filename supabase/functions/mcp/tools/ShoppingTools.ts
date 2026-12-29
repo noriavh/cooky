@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { IProducts } from "../products/IProducts.ts";
 import type { IShoppingEntries } from "../shopping/IShoppingEntries.ts";
 import type { IShoppingList } from "../shopping/IShoppingList.ts";
 import type { ShoppingItem } from "../shopping/ShoppingItem.ts";
@@ -10,6 +11,7 @@ export class ShoppingTools implements IToolset {
   constructor(
     private readonly list: IShoppingList,
     private readonly entries: IShoppingEntries,
+    private readonly products: IProducts,
   ) {}
 
   Register(server: McpServer): void {
@@ -26,7 +28,7 @@ export class ShoppingTools implements IToolset {
     server.registerTool("add_shopping_items", {
       title: "Ajouter à la liste de courses",
       description:
-        "Ajoute des articles à la liste de courses. Lire d'abord la liste : si un article non coché y est déjà, modifier plutôt sa quantité avec update_shopping_item. Sans précision, l'unité et le rayon viennent du produit Cooky du même nom.",
+        "Ajoute des articles à la liste de courses. Lire d'abord la liste : si un article non coché y est déjà, modifier plutôt sa quantité avec update_shopping_item. Chaque article est relié au produit Cooky du même nom, au singulier ou au pluriel, qui donne l'unité et le rayon par défaut. Les articles de unlinked_items n'ont pas trouvé leur produit : si l'un des similar_products convient, retirer l'article et l'ajouter à nouveau avec son product_id ; sinon, le signaler à l'utilisateur.",
       inputSchema: z.object({
         items: z.array(z.object({
           name: z.string().trim().min(1).max(200),
@@ -37,7 +39,10 @@ export class ShoppingTools implements IToolset {
         })).min(1).max(100),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
-    }, async ({ items }) => this.Answer(await this.list.Added(await this.entries.Entries(items))));
+    }, async ({ items }) => {
+      const added = await this.list.Added(await this.entries.Entries(items));
+      return this.Answer(added, { unlinked_items: await this.Unlinked(added) });
+    });
 
     server.registerTool("update_shopping_item", {
       title: "Modifier un article de la liste de courses",
@@ -65,7 +70,17 @@ export class ShoppingTools implements IToolset {
     return z.number().positive().nullable().optional();
   }
 
-  private Answer(items: ShoppingItem[]) {
-    return new JsonAnswer({ total: items.length, items: items.map((item) => item.Serialize()) }).Result();
+  private async Unlinked(items: ShoppingItem[]): Promise<Record<string, unknown>[]> {
+    const unlinked = items.filter((item) => !item.IsLinked());
+    if (unlinked.length === 0) return [];
+    const shelf = await this.products.Shelf();
+    return unlinked.map((item) => ({
+      name: item.Name(),
+      similar_products: shelf.Similar(item.Name()).map((product) => product.Serialize()),
+    }));
+  }
+
+  private Answer(items: ShoppingItem[], details: Record<string, unknown> = {}) {
+    return new JsonAnswer({ total: items.length, items: items.map((item) => item.Serialize()), ...details }).Result();
   }
 }

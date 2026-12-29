@@ -1,4 +1,5 @@
 import { NormalizedText } from "../shared/NormalizedText.ts";
+import { SingularWords } from "../shared/SingularWords.ts";
 import type { ProductPlacement } from "./ProductPlacement.ts";
 
 export class Product {
@@ -22,7 +23,8 @@ export class Product {
   }
 
   Matches(query: string, scope: string): boolean {
-    return (scope === "tous" || scope === this.scope) && new NormalizedText(this.name).Includes(query);
+    if (scope !== "tous" && scope !== this.scope) return false;
+    return new NormalizedText(this.name).Includes(query) || new SingularWords(this.name).Includes(query);
   }
 
   Serialize(): Record<string, unknown> {

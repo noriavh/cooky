@@ -7,6 +7,14 @@ export class ShoppingItem {
     return !this.row.checked;
   }
 
+  IsLinked(): boolean {
+    return this.row.product_id !== null;
+  }
+
+  Name(): string {
+    return this.row.name;
+  }
+
   Serialize(): Record<string, unknown> {
     return {
       id: this.row.id,

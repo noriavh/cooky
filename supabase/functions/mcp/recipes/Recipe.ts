@@ -1,4 +1,5 @@
 import { NormalizedText } from "../shared/NormalizedText.ts";
+import { SingularWords } from "../shared/SingularWords.ts";
 import type { IngredientRow } from "./IngredientRow.ts";
 import { RecipeAddress } from "./RecipeAddress.ts";
 import type { RecipeRow } from "./RecipeRow.ts";
@@ -20,7 +21,9 @@ export class Recipe {
 
   Matches(query: string, type: string | undefined): boolean {
     if (type && this.row.recipe_type !== type) return false;
-    return [this.row.title, ...this.IngredientNames()].some((text) => new NormalizedText(text).Includes(query));
+    return [this.row.title, ...this.IngredientNames()].some((text) =>
+      new NormalizedText(text).Includes(query) || new SingularWords(text).Includes(query)
+    );
   }
 
   Summary(): Record<string, unknown> {
