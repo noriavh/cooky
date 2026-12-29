@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Plus } from 'lucide-react';
-import { ProductCatalog } from '@/domain/ProductCatalog';
+import { ProductChoice } from '@/domain/ProductChoice';
 import { ProductEntry } from '@/domain/ProductEntry';
 import type { Product } from '@/domain/Rows';
 import { useProducts } from '@/hooks/useProducts';
 import { useUnits } from '@/hooks/useReferences';
 import { cn } from '@/lib/utils';
+import NonFoodNotice from './NonFoodNotice';
 import ProductPanel from './ProductPanel';
 
 export interface PickedProduct {
@@ -19,12 +20,13 @@ interface ProductFieldProps {
   label: string;
   placeholder?: string;
   onPick: (picked: PickedProduct) => void;
+  foodOnly?: boolean;
   className?: string;
   inputClassName?: string;
   children?: ReactNode;
 }
 
-const ProductField = ({ label, placeholder, onPick, className, inputClassName, children }: ProductFieldProps) => {
+const ProductField = ({ label, placeholder, onPick, foodOnly = false, className, inputClassName, children }: ProductFieldProps) => {
   const { data: products = [] } = useProducts();
   const { data: units = [] } = useUnits();
   const [draft, setDraft] = useState('');
@@ -34,11 +36,12 @@ const ProductField = ({ label, placeholder, onPick, className, inputClassName, c
   const input = useRef<HTMLInputElement>(null);
 
   const entry = new ProductEntry(draft, units);
-  const catalog = new ProductCatalog(products);
+  const catalog = new ProductChoice(products, foodOnly);
   const name = entry.ProductName();
   const isSearching = name.length > 1;
   const suggestions = isSearching ? catalog.Matches(name, 5) : [];
   const canCreate = isSearching && !catalog.Named(name);
+  const refused = isSearching ? catalog.Refused(name) : undefined;
   const optionCount = suggestions.length + (canCreate ? 1 : 0);
 
   const pick = (product: Product) => {
@@ -99,7 +102,7 @@ const ProductField = ({ label, placeholder, onPick, className, inputClassName, c
         />
       </label>
       {children}
-      {isOpen && optionCount > 0 && (
+      {isOpen && (optionCount > 0 || refused) && (
         <div role="listbox" className="absolute inset-x-0 top-[calc(100%+6px)] z-20 rounded-[14px] bg-card p-1.5 shadow-[0_10px_30px_rgba(18,34,25,.22)]">
           {suggestions.map((product, index) => (
             <button
@@ -118,6 +121,7 @@ const ProductField = ({ label, placeholder, onPick, className, inputClassName, c
               <span className="flex-none text-[13px] text-muted-foreground">{product.aisles.name}</span>
             </button>
           ))}
+          {refused && <NonFoodNotice product={refused} />}
           {canCreate && (
             <button
               type="button"
@@ -136,7 +140,7 @@ const ProductField = ({ label, placeholder, onPick, className, inputClassName, c
           )}
         </div>
       )}
-      <ProductPanel mode={newName === null ? null : 'new'} title="Nouveau produit" initialName={newName ?? ''} onClose={() => setNewName(null)} onPick={pick} />
+      <ProductPanel foodOnly={foodOnly} mode={newName === null ? null : 'new'} title="Nouveau produit" initialName={newName ?? ''} onClose={() => setNewName(null)} onPick={pick} />
     </div>
   );
 };

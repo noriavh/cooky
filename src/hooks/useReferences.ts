@@ -59,6 +59,22 @@ export const useSaveAisleOrder = () => {
   });
 };
 
+export const useSaveAisleFood = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, isFood }: { id: string; isFood: boolean }): Promise<void> => {
+      const { error } = await supabase.from('aisles').update({ is_food: isFood }).eq('id', id);
+      if (error) throw error;
+    },
+    onMutate: ({ id, isFood }) =>
+      queryClient.setQueryData<Aisle[]>(['aisles'], (known) => known?.map((aisle) => (aisle.id === id ? { ...aisle, is_food: isFood } : aisle))),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['aisles'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+    },
+  });
+};
+
 const useTagRefresh = () => {
   const queryClient = useQueryClient();
   return () => {

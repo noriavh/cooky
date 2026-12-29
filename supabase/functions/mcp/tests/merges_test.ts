@@ -3,6 +3,7 @@ import { Product } from "../products/Product.ts";
 import { ProductDuplicates } from "../products/ProductDuplicates.ts";
 import { ProductMerge } from "../products/ProductMerge.ts";
 import type { ProductMergeRow } from "../products/ProductMergeRow.ts";
+import { ProductAisle } from "../products/ProductAisle.ts";
 import { ProductPlacement } from "../products/ProductPlacement.ts";
 
 const side = (name: string, aisle = "Viande", default_unit: string | null = null) => ({ id: name, name, aisle, default_unit });
@@ -35,6 +36,6 @@ Deno.test("chaque conséquence a son avertissement", () => {
 });
 
 Deno.test("les doublons possibles sont regroupés", () => {
-  const products = ["Epinard", "Épinards", "Carotte"].map((name) => new Product(name, name, new ProductPlacement(null, null, null, null)));
+  const products = ["Epinard", "Épinards", "Carotte"].map((name) => new Product(name, name, new ProductPlacement(new ProductAisle("Fruits et légumes", true), null, null)));
   assertEquals(new ProductDuplicates(products).Groups().map((group) => group.map((product) => product.Name())), [["Epinard", "Épinards"]]);
 });

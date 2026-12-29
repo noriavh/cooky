@@ -75,12 +75,14 @@ const IngredientsEditor = ({ rows, onChange }: { rows: IngredientRow[]; onChange
         label="Ajouter un ingrédient"
         placeholder="Ajouter, par ex. 200 g farine"
         onPick={add}
+        foodOnly
         className="ml-2 mr-1 mt-2 md:ml-6"
         inputClassName="rounded-[11px] border-dashed text-primary [border-color:hsl(var(--dashed))]"
       />
       <ProductPanel
         mode={swapped === null ? null : 'find'}
         title="Changer de produit"
+        foodOnly
         onClose={() => setSwapped(null)}
         onPick={(product) => {
           if (swapped) change(swapped, { product });

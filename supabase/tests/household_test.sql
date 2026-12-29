@@ -6,7 +6,8 @@ SELECT (SELECT id FROM public.profiles ORDER BY username LIMIT 1) AS one,
        (SELECT id FROM public.profiles ORDER BY username OFFSET 1 LIMIT 1) AS other,
        (SELECT id FROM auth.users WHERE id NOT IN (SELECT id FROM public.profiles) LIMIT 1) AS stranger,
        (SELECT id FROM public.recipes WHERE title = 'Tartiflette' LIMIT 1) AS recipe;
-CREATE TEMP TABLE goods ON COMMIT DROP AS SELECT id, row_number() OVER (ORDER BY name) AS n FROM public.shopping_products;
+CREATE TEMP TABLE goods ON COMMIT DROP AS SELECT product.id, row_number() OVER (ORDER BY product.name) AS n
+FROM public.shopping_products AS product JOIN public.aisles ON aisles.id = product.aisle_id WHERE aisles.is_food;
 GRANT SELECT ON people, goods TO authenticated, anon;
 
 CREATE FUNCTION pg_temp.act_as(p_user uuid, p_app text DEFAULT NULL) RETURNS void LANGUAGE plpgsql AS $$
@@ -25,7 +26,7 @@ BEGIN
   BEGIN
     EXECUTE p_sql;
     GET DIAGNOSTICS touched = ROW_COUNT;
-  EXCEPTION WHEN insufficient_privilege OR check_violation OR not_null_violation OR unique_violation OR foreign_key_violation THEN
+  EXCEPTION WHEN insufficient_privilege OR check_violation OR not_null_violation OR unique_violation OR foreign_key_violation OR raise_exception THEN
     RAISE NOTICE 'ok : %', p_label;
     RETURN;
   END;
@@ -67,6 +68,9 @@ SELECT pg_temp.refused('article sans produit', $$INSERT INTO public.shopping_lis
 SELECT pg_temp.refused('produit du même nom', $$INSERT INTO public.shopping_products (name, aisle_id) SELECT upper(name), aisle_id FROM public.shopping_products LIMIT 1$$);
 SELECT pg_temp.refused('produit sans rayon', $$INSERT INTO public.shopping_products (name) VALUES ('Sans rayon')$$);
 SELECT pg_temp.refused('produit utilisé dans une recette', $$DELETE FROM public.shopping_products WHERE id = (SELECT product_id FROM public.ingredients LIMIT 1)$$);
+SELECT pg_temp.refused('produit non alimentaire dans une recette', $$INSERT INTO public.ingredients (recipe_id, product_id, position) SELECT recipe, (SELECT product.id FROM public.shopping_products AS product JOIN public.aisles ON aisles.id = aisle_id WHERE NOT is_food LIMIT 1), 99 FROM people$$);
+SELECT pg_temp.refused('produit d''une recette vers un rayon non alimentaire', $$UPDATE public.shopping_products SET aisle_id = (SELECT id FROM public.aisles WHERE NOT is_food LIMIT 1) WHERE id = (SELECT product_id FROM public.ingredients LIMIT 1)$$);
+SELECT pg_temp.refused('rayon utilisé en recette rendu non alimentaire', $$UPDATE public.aisles SET is_food = false WHERE name = 'Fruits et légumes'$$);
 INSERT INTO public.planned_dishes (date, choice) VALUES ('2030-01-01', 'amis');
 SELECT pg_temp.refused('deux plats à la même date', $$INSERT INTO public.planned_dishes (date, choice) VALUES ('2030-01-01', 'boulot')$$);
 SELECT pg_temp.refused('recette et choix rapide ensemble', $$INSERT INTO public.planned_dishes (date, choice, recipe_id) SELECT '2030-01-02', 'amis', recipe FROM people$$);
@@ -92,6 +96,12 @@ SELECT pg_temp.expect('quantités pour 4 + 10 personnes', (
     FROM public.ingredients JOIN public.recipes ON recipes.id = recipe_id WHERE recipe_id = (SELECT recipe FROM people) GROUP BY 1, 2
   ) AS wanted ON wanted.product_id = item.product_id AND wanted.unit_id IS NOT DISTINCT FROM item.unit_id WHERE wanted.quantity IS NOT NULL));
 SELECT pg_temp.expect('une semaine ne s''ajoute qu''une fois', public.shop_week('[{"date": "2030-01-03", "servings": 4}]', '{"week_start": "2029-12-31", "servings": 10}') = 0);
+
+DELETE FROM public.shopping_list_items;
+UPDATE public.planned_dishes SET shopped_at = NULL WHERE date = '2030-01-03';
+SELECT public.shop_week('[{"date": "2030-01-03", "servings": 4}]', NULL, ARRAY(SELECT product_id FROM public.ingredients WHERE recipe_id = (SELECT recipe FROM people) ORDER BY position LIMIT 2));
+SELECT pg_temp.expect('les produits décochés ne sont pas ajoutés', (SELECT count(*) > 0 FROM public.shopping_list_items) AND NOT EXISTS (
+  SELECT 1 FROM public.shopping_list_items WHERE product_id IN (SELECT product_id FROM public.ingredients WHERE recipe_id = (SELECT recipe FROM people) ORDER BY position LIMIT 2)));
 
 -- Recette en une transaction
 DO $$

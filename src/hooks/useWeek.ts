@@ -85,13 +85,14 @@ export const useSaveSlot = () => {
 export interface WeekServings {
   days: { date: string; servings: number }[];
   lunch: { week_start: string; servings: number } | null;
+  excluded: string[];
 }
 
 export const useShopWeek = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ days, lunch }: WeekServings): Promise<number> => {
-      const { data, error } = await supabase.rpc('shop_week', { p_days: days, p_lunch: lunch });
+    mutationFn: async ({ days, lunch, excluded }: WeekServings): Promise<number> => {
+      const { data, error } = await supabase.rpc('shop_week', { p_days: days, p_lunch: lunch, p_excluded: excluded });
       if (error) throw error;
       return data;
     },

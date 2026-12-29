@@ -1,17 +1,14 @@
+import type { ProductAisle } from "./ProductAisle.ts";
+
 export class ProductPlacement {
   constructor(
-    private readonly aisleId: string | null,
-    private readonly aisleName: string | null,
+    private readonly aisle: ProductAisle,
     private readonly unitId: string | null,
     private readonly unitName: string | null,
   ) {}
 
-  AisleId(): string | null {
-    return this.aisleId;
-  }
-
-  AisleName(): string {
-    return this.aisleName ?? "";
+  Aisle(): ProductAisle {
+    return this.aisle;
   }
 
   UnitId(): string | null {
@@ -19,6 +16,6 @@ export class ProductPlacement {
   }
 
   Serialize(): Record<string, unknown> {
-    return { aisle: this.aisleName, default_unit: this.unitName };
+    return { aisle: this.aisle.Name(), food: this.aisle.IsFood(), default_unit: this.unitName };
   }
 }

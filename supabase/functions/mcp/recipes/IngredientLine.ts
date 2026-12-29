@@ -15,7 +15,7 @@ export class IngredientLine implements IDietIngredient {
   }
 
   AisleName(): string {
-    return this.product.Placement().AisleName();
+    return this.product.Placement().Aisle().Name();
   }
 
   Serialize(): Record<string, unknown> {

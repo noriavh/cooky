@@ -4,11 +4,12 @@ import { FormField, SearchField, SelectField } from '@/components/common/Control
 import Panel from '@/components/common/Panel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ProductCatalog } from '@/domain/ProductCatalog';
+import { ProductChoice } from '@/domain/ProductChoice';
 import type { Product } from '@/domain/Rows';
 import { useCreateProduct, useProducts } from '@/hooks/useProducts';
 import { useAisles } from '@/hooks/useReferences';
 import { showFailure } from '@/lib/failure';
+import NonFoodNotice from './NonFoodNotice';
 
 export type ProductPanelMode = 'find' | 'new';
 
@@ -16,22 +17,32 @@ interface ProductPanelProps {
   mode: ProductPanelMode | null;
   title: string;
   initialName?: string;
+  foodOnly?: boolean;
   onClose: () => void;
   onPick: (product: Product) => void;
 }
 
 const capitalized = (name: string) => name.trim().charAt(0).toUpperCase() + name.trim().slice(1);
 
-const NewProductForm = ({ name: initialName, onPick }: { name: string; onPick: (product: Product) => void }) => {
+interface NewProductFormProps {
+  name: string;
+  foodOnly: boolean;
+  onPick: (product: Product) => void;
+}
+
+const NewProductForm = ({ name: initialName, foodOnly, onPick }: NewProductFormProps) => {
   const { data: products = [] } = useProducts();
   const { data: aisles = [] } = useAisles();
   const createProduct = useCreateProduct();
   const [name, setName] = useState(initialName);
   const [aisleId, setAisleId] = useState('');
-  const known = new ProductCatalog(products).Named(name);
+  const catalog = new ProductChoice(products, foodOnly);
+  const known = catalog.Named(name);
+  const refused = catalog.Refused(name);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (refused) return;
     if (known) return onPick(known);
     createProduct.mutate(
       { name: capitalized(name), aisle_id: aisleId, unit_id: null },
@@ -44,26 +55,28 @@ const NewProductForm = ({ name: initialName, onPick }: { name: string; onPick: (
       <FormField label="Nom">
         <Input value={name} onChange={(event) => setName(event.target.value)} aria-label="Nom" className="font-semibold" maxLength={80} required />
       </FormField>
-      {known ? (
+      {refused ? (
+        <NonFoodNotice product={refused} />
+      ) : known ? (
         <p className="text-sm text-muted-foreground">Ce produit existe déjà : « {known.name} ».</p>
       ) : (
         <FormField label="Rayon">
           <SelectField label="Rayon" value={aisleId} onChange={(event) => setAisleId(event.target.value)} required>
             <option value="">Choisir un rayon</option>
-            {aisles.map((aisle) => (
+            {aisles.filter((aisle) => !foodOnly || aisle.is_food).map((aisle) => (
               <option key={aisle.id} value={aisle.id}>{aisle.name}</option>
             ))}
           </SelectField>
         </FormField>
       )}
-      <Button type="submit" size="lg" className="mt-1" disabled={!name.trim() || (!known && !aisleId) || createProduct.isPending}>
+      <Button type="submit" size="lg" className="mt-1" disabled={!name.trim() || !!refused || (!known && !aisleId) || createProduct.isPending}>
         {known ? 'Ajouter ce produit' : 'Créer et ajouter'}
       </Button>
     </form>
   );
 };
 
-const ProductPanel = ({ mode, title, initialName = '', onClose, onPick }: ProductPanelProps) => {
+const ProductPanel = ({ mode, title, initialName = '', foodOnly = false, onClose, onPick }: ProductPanelProps) => {
   const { data: products = [] } = useProducts();
   const [current, setCurrent] = useState<ProductPanelMode>('find');
   const [query, setQuery] = useState('');
@@ -74,14 +87,15 @@ const ProductPanel = ({ mode, title, initialName = '', onClose, onPick }: Produc
     setQuery(initialName);
   }, [mode, initialName]);
 
-  const catalog = new ProductCatalog(products);
+  const catalog = new ProductChoice(products, foodOnly);
+  const refused = catalog.Refused(query);
   const found = catalog.Matches(query, 8);
   const canCreate = query.trim().length > 1 && !catalog.Named(query);
 
   return (
     <Panel open={mode !== null} onClose={onClose} title={current === 'new' ? 'Nouveau produit' : title} tall={current === 'find'}>
       {current === 'new' ? (
-        <NewProductForm key={query} name={capitalized(query)} onPick={onPick} />
+        <NewProductForm key={query} name={capitalized(query)} foodOnly={foodOnly} onPick={onPick} />
       ) : (
         <div className="flex min-h-0 flex-col gap-2">
           <SearchField label="Chercher un produit" value={query} onChange={setQuery} autoFocus className="h-[46px] flex-none border-input" />
@@ -97,6 +111,7 @@ const ProductPanel = ({ mode, title, initialName = '', onClose, onPick }: Produc
                 <span className="flex-none text-[13px] text-muted-foreground">{product.aisles.name}</span>
               </button>
             ))}
+            {refused && <NonFoodNotice product={refused} />}
             {canCreate && (
               <button
                 type="button"

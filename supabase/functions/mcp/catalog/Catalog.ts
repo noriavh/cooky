@@ -16,6 +16,10 @@ export class Catalog implements ICatalog {
     return this.List("Rayon", "aisles", "position");
   }
 
+  async NonFoodAisles(): Promise<CatalogList> {
+    return this.Entries("Rayon", (await this.Rows("aisles", "position")).filter((row) => row.is_food === false));
+  }
+
   Origins(): Promise<CatalogList> {
     return this.List("Origine", "origins", "name");
   }
@@ -25,7 +29,14 @@ export class Catalog implements ICatalog {
   }
 
   private async List(label: string, table: string, order: string): Promise<CatalogList> {
-    const rows = await new QueryRows<CatalogRow>(`Lecture de la table ${table}`, this.client.from(table).select("*").order(order)).All();
+    return this.Entries(label, await this.Rows(table, order));
+  }
+
+  private Rows(table: string, order: string): Promise<CatalogRow[]> {
+    return new QueryRows<CatalogRow>(`Lecture de la table ${table}`, this.client.from(table).select("*").order(order)).All();
+  }
+
+  private Entries(label: string, rows: CatalogRow[]): CatalogList {
     return new CatalogList(label, rows.map((row) => new CatalogEntry(row.id, row.name, row.abbreviation ?? "")));
   }
 }

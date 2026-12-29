@@ -5,10 +5,12 @@ import { Duration } from '../../src/domain/Duration.ts';
 import { WeekSlots } from '../../src/domain/Meal.ts';
 import { CurrentWeek, PlanningWeek } from '../../src/domain/PlanningWeek.ts';
 import { ProductCatalog } from '../../src/domain/ProductCatalog.ts';
+import { ProductChoice } from '../../src/domain/ProductChoice.ts';
 import { ProductEntry } from '../../src/domain/ProductEntry.ts';
 import { Quantity } from '../../src/domain/Quantity.ts';
 import { SearchText } from '../../src/domain/SearchText.ts';
 import { Seasons } from '../../src/domain/Seasons.ts';
+import { WeekIngredients } from '../../src/domain/WeekIngredients.ts';
 
 const units = [
   { id: 'g', name: 'gramme', abbreviation: 'g' },
@@ -57,6 +59,33 @@ Deno.test('le catalogue propose le nom exact, puis ceux qui commencent pareil', 
   ]);
   assertEquals(new ProductCatalog(names).Named('FARINES')?.name, 'Farine');
   assertEquals(new ProductCatalog(names).Matches(' ', 3), []);
+});
+
+Deno.test('une recette ne propose que des produits alimentaires', () => {
+  const products = [
+    { name: 'Savon de Marseille', aisles: { is_food: false } },
+    { name: 'Saumon', aisles: { is_food: true } },
+  ];
+  const names = (foodOnly: boolean) => new ProductChoice(products, foodOnly).Matches('sa', 5).map((product) => product.name);
+  assertEquals([names(true), names(false)], [['Saumon'], ['Saumon', 'Savon de Marseille']]);
+  assertEquals(new ProductChoice(products, true).Refused('savon de marseille')?.name, 'Savon de Marseille');
+  assertEquals([new ProductChoice(products, false).Refused('savon de marseille'), new ProductChoice(products, true).Refused('saumon')], [undefined, undefined]);
+});
+
+Deno.test('les ingrédients de la semaine sont additionnés par produit et rangés par rayon', () => {
+  const gram = { abbreviation: 'g', name: 'gramme' };
+  const row = (id: string, aisle_id: string, quantity: number | null, unit: unknown = null) =>
+    ({ product_id: id, quantity, units: unit, shopping_products: { id, name: id, aisle_id } });
+  const dishes = [
+    { recipe: { servings: 4, ingredients: [row('Riz', 'sec', 200, gram), row('Oignon', 'frais', 1), row('Sel', 'sec', null)] }, servings: 2 },
+    { recipe: { servings: 2, ingredients: [row('Riz', 'sec', 100, gram), row('Riz', 'sec', 1)] }, servings: 10 },
+  ];
+  const aisles = [{ id: 'frais', name: 'Frais' }, { id: 'vide', name: 'Vide' }, { id: 'sec', name: 'Sec' }];
+  const needed = new WeekIngredients(dishes as never, aisles as never).Aisles();
+  assertEquals(needed.map((aisle) => [aisle.name, ...aisle.products.map((product) => `${product.name} ${product.amount}`)]), [
+    ['Frais', 'Oignon 0,5'],
+    ['Sec', 'Riz 600 g + 5', 'Sel '],
+  ]);
 });
 
 Deno.test('les quantités suivent le nombre de personnes', () => {

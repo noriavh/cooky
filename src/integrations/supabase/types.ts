@@ -13,18 +13,21 @@ export type Database = {
         Row: {
           icon: string | null
           id: string
+          is_food: boolean
           name: string
           position: number
         }
         Insert: {
           icon?: string | null
           id?: string
+          is_food?: boolean
           name: string
           position?: number
         }
         Update: {
           icon?: string | null
           id?: string
+          is_food?: boolean
           name?: string
           position?: number
         }
@@ -649,7 +652,7 @@ export type Database = {
         }
         Returns: string
       }
-      shop_week: { Args: { p_days: Json; p_lunch?: Json }; Returns: number }
+      shop_week: { Args: { p_days: Json; p_excluded?: string[]; p_lunch?: Json }; Returns: number }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
     }

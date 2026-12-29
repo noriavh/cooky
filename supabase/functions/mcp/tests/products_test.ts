@@ -2,12 +2,13 @@ import { assertEquals, assertThrows } from "@std/assert";
 import { CatalogEntry } from "../catalog/CatalogEntry.ts";
 import { CatalogList } from "../catalog/CatalogList.ts";
 import { Product } from "../products/Product.ts";
+import { ProductAisle } from "../products/ProductAisle.ts";
 import { ProductPlacement } from "../products/ProductPlacement.ts";
 import { ProductShelf } from "../products/ProductShelf.ts";
 import { ShoppingEntry } from "../shopping/ShoppingEntry.ts";
 
-const product = (id: string, name: string, aisle = "Fruits et légumes") =>
-  new Product(id, name, new ProductPlacement(`a-${aisle}`, aisle, "u-kg", "kilogramme"));
+const product = (id: string, name: string, aisle = "Fruits et légumes", isFood = true) =>
+  new Product(id, name, new ProductPlacement(new ProductAisle(aisle, isFood), "u-kg", "kilogramme"));
 const shelf = new ProductShelf([
   product("carotte", "Carotte"),
   product("bananes", "Bananes"),
@@ -54,4 +55,11 @@ Deno.test("un nom sans produit est refusé, avec les produits proches", () => {
   assertEquals(names(shelf.Linked([{ name: "carottes" }, { name: "x", product_id: "pois" }])), ["Carotte", "Pois chiches"]);
   assertThrows(() => shelf.Linked([{ name: "Banane" }, { name: "Carottes bio" }, { name: "Topinambour" }]), Error, "« Carottes bio » (proches : Carotte [carotte]). « Topinambour » (aucun produit proche).");
   assertThrows(() => shelf.Linked([{ name: "Lait", product_id: "autre" }]), Error, "Aucun produit avec l'identifiant autre");
+});
+
+Deno.test("une recette refuse un produit d'un rayon non alimentaire, pas la liste de courses", () => {
+  const mixed = new ProductShelf([product("carotte", "Carotte"), product("eponge", "Éponge", "Hygiène et entretien", false)]);
+  assertEquals(names(mixed.Linked([{ name: "éponges" }])), ["Éponge"]);
+  assertEquals(names(mixed.LinkedFood([{ name: "carottes" }])), ["Carotte"]);
+  assertThrows(() => mixed.LinkedFood([{ name: "carottes" }, { name: "éponges" }]), Error, "« Éponge » (Hygiène et entretien)");
 });

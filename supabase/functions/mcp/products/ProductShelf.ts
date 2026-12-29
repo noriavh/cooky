@@ -36,6 +36,16 @@ export class ProductShelf {
     return found.filter((product) => product !== undefined);
   }
 
+  LinkedFood(requests: ProductRequest[]): Product[] {
+    const linked = this.Linked(requests);
+    const refused = linked.filter((product) => !product.Placement().Aisle().IsFood());
+    if (refused.length > 0) {
+      const named = refused.map((product) => `« ${product.Name()} » (${product.Placement().Aisle().Name()})`);
+      throw new Error(`Rien n'a été enregistré : une recette ne prend que des produits d'un rayon alimentaire, ce qui exclut ${named.join(", ")}.`);
+    }
+    return linked;
+  }
+
   private WithId(id: string): Product {
     const product = this.products.find((candidate) => candidate.Id() === id);
     if (!product) throw new Error(`Aucun produit avec l'identifiant ${id}`);

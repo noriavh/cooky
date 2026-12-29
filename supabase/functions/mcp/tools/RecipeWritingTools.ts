@@ -17,7 +17,7 @@ export class RecipeWritingTools implements IToolset {
     server.registerTool("create_recipe", {
       title: "Créer une recette",
       description:
-        "Crée une recette. Chaque ingrédient doit être un produit Cooky existant : sinon la recette est refusée, et la réponse nomme les produits manquants avec les plus proches. Mettre les précisions (haché, à température ambiante) dans les étapes, pas dans le nom de l'ingrédient.",
+        "Crée une recette. Chaque ingrédient doit être un produit Cooky existant, d'un rayon alimentaire : sinon la recette est refusée, et la réponse nomme les produits manquants avec les plus proches. Mettre les précisions (haché, à température ambiante) dans les étapes, pas dans le nom de l'ingrédient.",
       inputSchema: z.object({
         title: schema.Title(),
         ...schema.Fields(),
@@ -32,7 +32,7 @@ export class RecipeWritingTools implements IToolset {
     server.registerTool("update_recipe", {
       title: "Modifier une recette",
       description:
-        "Modifie une recette. Seuls les champs fournis changent. Attention : ingredients, steps et tags remplacent toute la liste existante ; lire d'abord la recette avec get_recipe et renvoyer la liste complète. Chaque ingrédient doit être un produit Cooky existant, sinon rien n'est modifié.",
+        "Modifie une recette. Seuls les champs fournis changent. Attention : ingredients, steps et tags remplacent toute la liste existante ; lire d'abord la recette avec get_recipe et renvoyer la liste complète. Chaque ingrédient doit être un produit Cooky existant, d'un rayon alimentaire, sinon rien n'est modifié.",
       inputSchema: z.object({
         recipe_id: z.uuid(),
         title: schema.Title().optional(),

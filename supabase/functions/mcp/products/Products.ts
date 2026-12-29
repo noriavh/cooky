@@ -3,12 +3,13 @@ import { PagedRows } from "../shared/PagedRows.ts";
 import { QueryRows } from "../shared/QueryRows.ts";
 import type { IProducts } from "./IProducts.ts";
 import { Product } from "./Product.ts";
+import { ProductAisle } from "./ProductAisle.ts";
 import { ProductPlacement } from "./ProductPlacement.ts";
 import type { ProductRow } from "./ProductRow.ts";
 import { ProductShelf } from "./ProductShelf.ts";
 
 export class Products implements IProducts {
-  private readonly columns = "id, name, aisle_id, unit_id, aisles (name), units (name)";
+  private readonly columns = "id, name, unit_id, aisles (name, is_food), units (name)";
 
   constructor(private readonly client: SupabaseClient) {}
 
@@ -39,7 +40,7 @@ export class Products implements IProducts {
   }
 
   private Product(row: ProductRow): Product {
-    const placement = new ProductPlacement(row.aisle_id, row.aisles?.name ?? null, row.unit_id, row.units?.name ?? null);
+    const placement = new ProductPlacement(new ProductAisle(row.aisles.name, row.aisles.is_food), row.unit_id, row.units?.name ?? null);
     return new Product(row.id, row.name, placement);
   }
 }

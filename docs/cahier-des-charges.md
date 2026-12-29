@@ -35,7 +35,7 @@ La nouvelle version retire tout ce qui servait au multi-utilisateur, et refait l
 | **Courses** | Mode magasin (cocher) et mode édition (quantités, unités, retrait). |
 | **Produits** | Tous les produits : rayon, unité, mois de saison, essentiel. Création, modification, fusion de doublons. |
 | **Journal** | Repas du jour, semaine et mois, historique par produit, export. Privé. |
-| **Rayons** | Ordre des rayons dans le magasin, commun au foyer. |
+| **Rayons** | Ordre des rayons dans le magasin et rayons alimentaires, communs au foyer. |
 | **Profil** | Nom, mot de passe, déconnexion. |
 
 Menu : Recettes, Semaine, Courses, Produits, Journal. Secondaire : Rayons, Profil.
@@ -49,13 +49,14 @@ Supprimés : Inspiration, Listes et favoris (les tags les remplacent), Produits 
 - Un jour contient une recette, ou un choix rapide : Parents, Amis, Boulot, Sortir, Autre. « Autre » demande un texte. La liste est écrite dans le code.
 - Le midi contient une recette, un raccourci (Soupe, Wraps, Tartines, Salade) ou un texte.
 - Après un choix, l'écran passe à la prochaine case vide.
-- Les ingrédients des recettes de la semaine s'ajoutent aux courses en une fois. Le nombre de personnes se règle à ce moment : 4 par défaut pour un jour, 10 pour le midi.
+- Les ingrédients des recettes de la semaine s'ajoutent aux courses en une fois. Le nombre de personnes se règle à ce moment : 4 par défaut pour un jour, 10 pour le midi. La liste des ingrédients s'affiche ensuite, et ce qui est déjà à la maison se décoche avant l'ajout.
 
 ### Recettes et produits
 
 - Un ingrédient est toujours un produit, avec une quantité et une unité facultatives.
 - La saisie comprend « 200 g farine » et propose les produits existants, au singulier comme au pluriel.
 - Si le produit n'existe pas : « Créer », puis nom et rayon.
+- Un rayon est alimentaire ou non. Une recette n'accepte et ne propose que des produits d'un rayon alimentaire. Un rayon dont un produit sert dans une recette reste alimentaire.
 - Renommer un produit le renomme partout.
 - L'enregistrement d'une recette se fait en une seule transaction : tout passe, ou rien ne change.
 

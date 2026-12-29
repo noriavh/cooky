@@ -2,6 +2,7 @@ import { assertEquals, assertThrows } from "@std/assert";
 import { CatalogEntry } from "../catalog/CatalogEntry.ts";
 import { CatalogList } from "../catalog/CatalogList.ts";
 import { Product } from "../products/Product.ts";
+import { ProductAisle } from "../products/ProductAisle.ts";
 import { ProductPlacement } from "../products/ProductPlacement.ts";
 import { ProductShelf } from "../products/ProductShelf.ts";
 import { IngredientLine } from "../recipes/IngredientLine.ts";
@@ -9,7 +10,7 @@ import { IngredientLines } from "../recipes/IngredientLines.ts";
 
 const units = new CatalogList("Unité", [new CatalogEntry("u-g", "gramme", "g"), new CatalogEntry("u-cs", "cuillère à soupe", "c.s.")]);
 const product = (id: string, name: string, aisle: string) =>
-  new Product(id, name, new ProductPlacement(`a-${aisle}`, aisle, null, null));
+  new Product(id, name, new ProductPlacement(new ProductAisle(aisle, true), null, null));
 const shelf = new ProductShelf([
   product("p-boeuf", "Bœuf haché", "Viande"),
   product("p-lait", "Lait", "Crèmerie"),

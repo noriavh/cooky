@@ -7,7 +7,12 @@ export class Quantity {
   Scaled(factor: number): Quantity {
     if (this.amount === null || factor === 1) return this;
     const scaled: number = this.amount * factor;
-    return new Quantity(scaled < 20 ? this.Rounded(scaled) : Math.round(scaled), this.unit);
+    return new Quantity(scaled, this.unit).Practical();
+  }
+
+  Practical(): Quantity {
+    if (this.amount === null) return this;
+    return new Quantity(this.amount < 20 ? this.Rounded(this.amount) : Math.round(this.amount), this.unit);
   }
 
   Label(): string {
