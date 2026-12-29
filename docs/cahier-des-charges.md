@@ -116,7 +116,7 @@ De 31 tables à 18.
 4. **Connecteur** : adaptation et tests.
 5. **Tests en local** par Claude, puis par Benoit.
 6. **Mise en ligne**, sur accord : sauvegarde, fermeture des inscriptions, migration, application et connecteur ensemble. Faite le 29 décembre 2026.
-7. **Suppression des autres comptes**, sur accord explicite. Seule étape irréversible, après la mise en ligne.
+7. **Suppression des autres comptes**, sur accord explicite. Seule étape irréversible, après la mise en ligne. Faite le 29 décembre 2026, avec le retrait des sept anciennes fonctions.
 
 Après la mise en ligne, retirer les clés devenues inutiles : ElevenLabs, Firecrawl, Gemini et mot de passe d'administration.
 
