@@ -22,16 +22,32 @@ export interface ProductSummary {
   aisle_id: string;
 }
 
-export interface Ingredient extends Tables<'ingredients'> {
-  units: Unit | null;
-  shopping_products: ProductSummary & Pick<Tables<'shopping_products'>, 'is_always_home'>;
+export type Step = Tables<'steps'>;
+
+export interface ReadyProduct extends ProductSummary {
+  is_always_home: boolean;
 }
 
-export interface Recipe extends Tables<'recipes'> {
-  origins: Origin | null;
+export interface Ingredient extends Tables<'ingredients'> {
+  units: Unit | null;
+  shopping_products: ReadyProduct;
+}
+
+export interface BaseRecipe extends Tables<'recipes'> {
   ingredients: Ingredient[];
-  steps: Tables<'steps'>[];
+  steps: Step[];
+  ready_product: ReadyProduct | null;
+  ready_unit: Unit | null;
+}
+
+export interface RecipeBase extends Pick<Tables<'recipe_bases'>, 'quantity' | 'position'> {
+  base: BaseRecipe;
+}
+
+export interface Recipe extends BaseRecipe {
+  origins: Origin | null;
   recipe_tags: { tags: Tag }[];
+  recipe_bases: RecipeBase[];
 }
 
 export interface ShoppingItem extends Tables<'shopping_list_items'> {

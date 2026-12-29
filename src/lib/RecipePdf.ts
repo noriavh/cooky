@@ -1,7 +1,11 @@
 import type { jsPDF } from 'jspdf';
+import { ComposedRecipe } from '@/domain/ComposedRecipe';
+import type { RecipePart } from '@/domain/ComposedRecipe';
+import { NumberedSteps } from '@/domain/NumberedSteps';
 import { Quantity } from '@/domain/Quantity';
 import { RecipeCard } from '@/domain/RecipeCard';
-import type { Recipe } from '@/domain/Rows';
+import type { RecipeServing } from '@/domain/RecipeServing';
+import type { Ingredient, Recipe, Step } from '@/domain/Rows';
 import { SearchText } from '@/domain/SearchText';
 
 type Colour = [number, number, number];
@@ -34,7 +38,7 @@ export class RecipePdf {
 
   constructor(
     private readonly recipe: Recipe,
-    private readonly servings: number,
+    private readonly serving: RecipeServing,
     private readonly page: jsPDF,
   ) {}
 
@@ -52,7 +56,7 @@ export class RecipePdf {
     this.WriteLines(this.recipe.title, 9, 0);
     this.Style(10, MUTED, 'normal');
     const card: RecipeCard = new RecipeCard(this.recipe);
-    const facts: string[] = [card.Timing(), card.Facts(), `${this.servings} personne${this.servings > 1 ? 's' : ''}`];
+    const facts: string[] = [card.Timing(), card.Facts(), this.serving.Label()];
     this.WriteLines(facts.filter((fact) => fact !== '').join(' · '), 5, 0);
     if (this.recipe.description) this.WriteLines(this.recipe.description, 5, 0);
     this.y += 4;
@@ -73,28 +77,55 @@ export class RecipePdf {
 
   private WriteIngredients(): void {
     this.WriteHeading('Ingrédients');
-    const factor: number = this.servings / (this.recipe.servings ?? this.servings);
-    for (const ingredient of this.recipe.ingredients) {
-      this.Reserve(8);
-      this.Style(10.5, GREEN, 'bold');
-      this.page.text(new Quantity(ingredient.quantity, ingredient.units?.abbreviation ?? null).Scaled(factor).Label(), MARGIN, this.y);
-      this.Style(10.5, INK, 'normal');
-      this.page.text(this.Printable(ingredient.shopping_products.name), MARGIN + 26, this.y);
-      this.y += 6.5;
+    for (const part of this.Parts('ingredients')) {
+      this.WritePartTitle(part);
+      for (const ingredient of part.ingredients) this.WriteIngredient(ingredient, part.factor);
+      this.y += 4;
     }
-    this.y += 6;
+    this.y += 2;
+  }
+
+  private WriteIngredient(ingredient: Ingredient, factor: number): void {
+    this.Reserve(8);
+    this.Style(10.5, GREEN, 'bold');
+    this.page.text(new Quantity(ingredient.quantity, ingredient.units?.abbreviation ?? null).Scaled(factor).Label(), MARGIN, this.y);
+    this.Style(10.5, INK, 'normal');
+    this.page.text(this.Printable(ingredient.shopping_products.name), MARGIN + 26, this.y);
+    this.y += 6.5;
   }
 
   private WriteSteps(): void {
     this.WriteHeading('Préparation');
-    for (const [index, step] of this.recipe.steps.entries()) {
-      this.Reserve(14);
-      this.Style(13, GREEN, 'bold');
-      this.page.text(String(index + 1), MARGIN, this.y);
-      this.Style(10.5, INK, 'normal');
-      this.WriteLines(step.content, 5.4, 10);
+    for (const part of this.Parts('steps')) {
+      this.WritePartTitle(part);
+      for (const { step, number } of new NumberedSteps(part.steps).All()) this.WriteStep(step, number);
       this.y += 3;
     }
+  }
+
+  private WriteStep(step: Step, number: number | null): void {
+    this.Reserve(14);
+    if (number === null) {
+      this.Style(11.5, INK, 'bold');
+      this.WriteLines(step.content, 6.5, 0);
+      return;
+    }
+    this.Style(13, GREEN, 'bold');
+    this.page.text(String(number), MARGIN, this.y);
+    this.Style(10.5, INK, 'normal');
+    this.WriteLines(step.content, 5.4, 10);
+    this.y += 3;
+  }
+
+  private WritePartTitle(part: RecipePart): void {
+    if (this.recipe.recipe_bases.length === 0) return;
+    this.Reserve(20);
+    this.Style(12, GREEN, 'bold');
+    this.WriteLines([part.title, part.amount].filter(Boolean).join(', '), 7.5, 0);
+  }
+
+  private Parts(content: 'ingredients' | 'steps'): RecipePart[] {
+    return new ComposedRecipe(this.recipe).Parts(this.serving.Factor()).filter((part) => part[content].length > 0);
   }
 
   private WriteFooters(): void {

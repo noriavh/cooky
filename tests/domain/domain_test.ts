@@ -4,6 +4,7 @@ import { DietScale } from '../../src/domain/DietScale.ts';
 import { Duration } from '../../src/domain/Duration.ts';
 import { WeekSlots } from '../../src/domain/Meal.ts';
 import { CurrentWeek, PlanningWeek } from '../../src/domain/PlanningWeek.ts';
+import { NeededBases } from '../../src/domain/NeededBases.ts';
 import { NeededIngredients } from '../../src/domain/NeededIngredients.ts';
 import { ProductCatalog } from '../../src/domain/ProductCatalog.ts';
 import { ProductChoice } from '../../src/domain/ProductChoice.ts';
@@ -78,11 +79,11 @@ Deno.test('les ingrédients de la semaine sont additionnés par produit et rang�
   const row = (id: string, aisle_id: string, quantity: number | null, unit: unknown = null) =>
     ({ product_id: id, quantity, units: unit, shopping_products: { id, name: id, aisle_id } });
   const dishes = [
-    { recipe: { servings: 4, ingredients: [row('Riz', 'sec', 200, gram), row('Oignon', 'frais', 1), row('Sel', 'sec', null)] }, servings: 2 },
-    { recipe: { servings: 2, ingredients: [row('Riz', 'sec', 100, gram), row('Riz', 'sec', 1)] }, servings: 10 },
+    { recipe: { ingredients: [row('Riz', 'sec', 200, gram), row('Oignon', 'frais', 1), row('Sel', 'sec', null)], recipe_bases: [] }, factor: 0.5 },
+    { recipe: { ingredients: [row('Riz', 'sec', 100, gram), row('Riz', 'sec', 1)], recipe_bases: [] }, factor: 5 },
   ];
   const aisles = [{ id: 'frais', name: 'Frais' }, { id: 'vide', name: 'Vide' }, { id: 'sec', name: 'Sec' }];
-  const needed = new NeededIngredients(dishes as never, aisles as never).Aisles();
+  const needed = new NeededIngredients(new NeededBases(dishes as never).Lines(), aisles as never).Aisles();
   assertEquals(needed.map((aisle) => [aisle.name, ...aisle.products.map((product) => `${product.name} ${product.amount}`)]), [
     ['Frais', 'Oignon 0,5'],
     ['Sec', 'Riz 600 g + 5', 'Sel '],
@@ -91,10 +92,10 @@ Deno.test('les ingrédients de la semaine sont additionnés par produit et rang�
 
 Deno.test('ce qui est toujours à la maison est décoché, sauf choix contraire', () => {
   const product = (id: string, is_always_home: boolean) => ({
-    product_id: id, quantity: 1, units: null, shopping_products: { name: id, aisle_id: 'sec', is_always_home },
+    product_id: id, quantity: 1, units: null, shopping_products: { id, name: id, aisle_id: 'sec', is_always_home },
   });
-  const dishes = [{ recipe: { servings: 4, ingredients: [product('Sel', true), product('Orzo', false), product('Riz', true)] }, servings: 4 }];
-  const needed = new NeededIngredients(dishes as never, [{ id: 'sec', name: 'Sec' }] as never).Aisles();
+  const dishes = [{ recipe: { ingredients: [product('Sel', true), product('Orzo', false), product('Riz', true)], recipe_bases: [] }, factor: 1 }];
+  const needed = new NeededIngredients(new NeededBases(dishes as never).Lines(), [{ id: 'sec', name: 'Sec' }] as never).Aisles();
   assertEquals([new ShoppingPick(needed).Count(), new ShoppingPick(needed).Excluded()], [1, ['Riz', 'Sel']]);
   assertEquals(new ShoppingPick(needed, { Sel: true, Orzo: false }).Excluded(), ['Orzo', 'Riz']);
 });
@@ -133,8 +134,8 @@ Deno.test('une recette est de saison si tous ses produits à saison le sont', ()
     { id: 'fraise', product_seasons: [{ month: 6 }] },
     { id: 'sel', product_seasons: [] },
   ], 12);
-  const recipe = (...ids: string[]) => ({ ingredients: ids.map((product_id) => ({ product_id })) }) as never;
-  assertEquals([recipe('poire', 'sel'), recipe('poire', 'fraise'), recipe('sel')].map((r) => seasons.IsRecipeInSeason(r)), [true, false, true]);
+  const ingredients = (...ids: string[]) => ids.map((product_id) => ({ product_id }));
+  assertEquals([ingredients('poire', 'sel'), ingredients('poire', 'fraise'), ingredients('sel')].map((rows) => seasons.AreInSeason(rows)), [true, false, true]);
 });
 
 Deno.test('la semaine commence le lundi et passe les changements de mois et d’heure', () => {

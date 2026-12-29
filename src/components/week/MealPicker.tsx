@@ -5,6 +5,7 @@ import { SearchField } from '@/components/common/Controls';
 import RecipePhotoFrame from '@/components/recipes/RecipePhotoFrame';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ComposedRecipe } from '@/domain/ComposedRecipe';
 import type { Meal, SlotKey } from '@/domain/Meal';
 import type { MealRecipe, Recipe } from '@/domain/Rows';
 import { SearchText } from '@/domain/SearchText';
@@ -53,7 +54,8 @@ const OtherForm = ({ initial, onCancel, onSave }: { initial: string; onCancel: (
 };
 
 const MealPicker = ({ slot, days, plan, onMove, onPick }: MealPickerProps) => {
-  const { data: recipes = [] } = useRecipes();
+  const { data: known } = useRecipes();
+  const recipes = useMemo(() => (known ?? []).filter((recipe) => recipe.recipe_type !== 'base'), [known]);
   const { data: products = [] } = useProducts();
   const [query, setQuery] = useState('');
   const [isWriting, setIsWriting] = useState(false);
@@ -63,7 +65,7 @@ const MealPicker = ({ slot, days, plan, onMove, onPick }: MealPickerProps) => {
 
   const ranked = useMemo(() => {
     const seasons = new Seasons(products, new Date().getMonth() + 1);
-    const seasonal = new Set(recipes.filter((recipe) => seasons.IsRecipeInSeason(recipe)).map((recipe) => recipe.id));
+    const seasonal = new Set(recipes.filter((recipe) => seasons.AreInSeason(new ComposedRecipe(recipe).Ingredients())).map((recipe) => recipe.id));
     const rank = (recipe: Recipe) => {
       const isMeal = isLunch ? recipe.recipe_type === 'soupe' : recipe.recipe_type === 'plat';
       const isPossible = ['plat', 'soupe', 'entree'].includes(recipe.recipe_type);
@@ -76,7 +78,10 @@ const MealPicker = ({ slot, days, plan, onMove, onPick }: MealPickerProps) => {
 
   const found = searched.IsEmpty()
     ? ranked
-    : recipes.filter((recipe) => searched.IsWithin(recipe.title) || recipe.ingredients.some((row) => searched.IsWithin(row.shopping_products.name)));
+    : recipes.filter((recipe) => {
+        const names = new ComposedRecipe(recipe).Ingredients().map((row) => row.shopping_products.name);
+        return [recipe.title, ...recipe.recipe_bases.map((link) => link.base.title), ...names].some((name) => searched.IsWithin(name));
+      });
 
   const pick = (meal: ChosenMeal | null) => {
     setQuery('');

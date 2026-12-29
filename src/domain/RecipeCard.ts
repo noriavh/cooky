@@ -1,6 +1,7 @@
+import { ComposedRecipe } from './ComposedRecipe';
 import { Duration } from './Duration';
 import { Labels } from './Labels';
-import type { Recipe } from './Rows';
+import type { Diet, Recipe } from './Rows';
 
 export class RecipeCard {
   private readonly labels: Labels = new Labels();
@@ -8,7 +9,7 @@ export class RecipeCard {
   constructor(private readonly recipe: Recipe) {}
 
   ShortSummary(): string {
-    const diet: string = { vegan: 'Végan', vegetarian: 'Végé', pescetarian: 'Poisson', none: '' }[this.recipe.diet ?? 'none'];
+    const diet: string = { vegan: 'Végan', vegetarian: 'Végé', pescetarian: 'Poisson', none: '' }[this.DietKey()];
     return this.Joined([this.Time(), this.Type(), diet]);
   }
 
@@ -29,13 +30,15 @@ export class RecipeCard {
 
   Timing(): string {
     const parts: string[] = [];
-    if (this.recipe.prep_time) parts.push(`${new Duration(this.recipe.prep_time).Label()} de préparation`);
-    if (this.recipe.cook_time) parts.push(`${new Duration(this.recipe.cook_time).Label()} de cuisson`);
+    const composed: ComposedRecipe = new ComposedRecipe(this.recipe);
+    if (composed.PrepMinutes()) parts.push(`${new Duration(composed.PrepMinutes()).Label()} de préparation`);
+    if (composed.CookMinutes()) parts.push(`${new Duration(composed.CookMinutes()).Label()} de cuisson`);
     return parts.join(', ');
   }
 
   Time(): string {
-    const total: Duration = new Duration((this.recipe.prep_time ?? 0) + (this.recipe.cook_time ?? 0));
+    const composed: ComposedRecipe = new ComposedRecipe(this.recipe);
+    const total: Duration = new Duration(composed.PrepMinutes() + composed.CookMinutes());
     return total.IsKnown() ? total.Label() : '';
   }
 
@@ -44,8 +47,12 @@ export class RecipeCard {
   }
 
   private Diet(): string {
-    if (!this.recipe.diet || this.recipe.diet === 'none') return '';
-    return this.labels.Diets().find(([diet]) => diet === this.recipe.diet)?.[1] ?? '';
+    const known: Diet = this.DietKey();
+    return known === 'none' ? '' : (this.labels.Diets().find(([diet]) => diet === known)?.[1] ?? '');
+  }
+
+  private DietKey(): Diet {
+    return new ComposedRecipe(this.recipe).Diet();
   }
 
   private Difficulty(): string {

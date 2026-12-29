@@ -1,10 +1,6 @@
+import type { NeededLine } from './NeededBases';
 import { Quantity } from './Quantity';
-import type { Aisle, Ingredient, Recipe } from './Rows';
-
-export interface ServedRecipe {
-  recipe: Pick<Recipe, 'servings' | 'ingredients'>;
-  servings: number;
-}
+import type { Aisle } from './Rows';
 
 export interface NeededProduct {
   id: string;
@@ -19,53 +15,45 @@ export interface NeededAisle {
   products: NeededProduct[];
 }
 
-interface Portion {
-  ingredient: Ingredient;
-  factor: number;
-}
-
 export class NeededIngredients {
   constructor(
-    private readonly dishes: ServedRecipe[],
+    private readonly lines: NeededLine[],
     private readonly aisles: Aisle[],
   ) {}
 
   Aisles(): NeededAisle[] {
-    const portions: Map<string, Portion[]> = this.Portions();
+    const groups: NeededLine[][] = this.Groups();
     return this.aisles
-      .map((aisle) => ({ id: aisle.id, name: aisle.name, products: this.Products(portions, aisle.id) }))
+      .map((aisle) => ({ id: aisle.id, name: aisle.name, products: this.Products(groups, aisle.id) }))
       .filter((aisle) => aisle.products.length > 0);
   }
 
-  private Portions(): Map<string, Portion[]> {
-    const portions: Map<string, Portion[]> = new Map();
-    for (const { recipe, servings } of this.dishes) {
-      const factor: number = servings / (recipe.servings || 4);
-      for (const ingredient of recipe.ingredients) {
-        portions.set(ingredient.product_id, [...(portions.get(ingredient.product_id) ?? []), { ingredient, factor }]);
-      }
+  private Groups(): NeededLine[][] {
+    const groups: Map<string, NeededLine[]> = new Map();
+    for (const line of this.lines) {
+      groups.set(line.product.id, [...(groups.get(line.product.id) ?? []), line]);
     }
-    return portions;
+    return [...groups.values()];
   }
 
-  private Products(portions: Map<string, Portion[]>, aisleId: string): NeededProduct[] {
-    return [...portions.values()]
-      .filter(([first]) => first.ingredient.shopping_products.aisle_id === aisleId)
+  private Products(groups: NeededLine[][], aisleId: string): NeededProduct[] {
+    return groups
+      .filter(([first]) => first.product.aisle_id === aisleId)
       .map((group) => this.Product(group))
       .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   }
 
-  private Product(portions: Portion[]): NeededProduct {
-    const { name, is_always_home } = portions[0].ingredient.shopping_products;
-    return { id: portions[0].ingredient.product_id, name, amount: this.Amount(portions), isAlwaysHome: is_always_home };
+  private Product(group: NeededLine[]): NeededProduct {
+    const { id, name, is_always_home } = group[0].product;
+    return { id, name, amount: this.Amount(group), isAlwaysHome: is_always_home };
   }
 
-  private Amount(portions: Portion[]): string {
+  private Amount(group: NeededLine[]): string {
     const sums: Map<string, number> = new Map();
-    for (const { ingredient, factor } of portions) {
-      if (ingredient.quantity === null) continue;
-      const unit: string = ingredient.units?.abbreviation ?? ingredient.units?.name ?? '';
-      sums.set(unit, (sums.get(unit) ?? 0) + ingredient.quantity * factor);
+    for (const { quantity, unit } of group) {
+      if (quantity === null) continue;
+      const written: string = unit?.abbreviation ?? unit?.name ?? '';
+      sums.set(written, (sums.get(written) ?? 0) + quantity);
     }
     return [...sums].map(([unit, sum]) => new Quantity(sum, unit || null).Practical().Label()).join(' + ');
   }

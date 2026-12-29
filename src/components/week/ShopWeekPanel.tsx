@@ -3,14 +3,17 @@ import { ArrowLeft, Loader2, Minus, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import Panel from '@/components/common/Panel';
+import BaseChoices from '@/components/shopping/BaseChoices';
 import NeededProductList from '@/components/shopping/NeededProductList';
 import { Button } from '@/components/ui/button';
 import type { SlotKey } from '@/domain/Meal';
 import type { PlanningWeek } from '@/domain/PlanningWeek';
+import { NeededBases } from '@/domain/NeededBases';
+import type { ServedRecipe } from '@/domain/NeededBases';
 import { NeededIngredients } from '@/domain/NeededIngredients';
-import type { ServedRecipe } from '@/domain/NeededIngredients';
 import { ShoppingPick } from '@/domain/ShoppingPick';
 import { SlotLabel } from '@/domain/SlotLabel';
+import { useBoughtBases } from '@/hooks/useBoughtBases';
 import { useRecipes } from '@/hooks/useRecipes';
 import { useAisles } from '@/hooks/useReferences';
 import { useShopWeek } from '@/hooks/useWeek';
@@ -32,6 +35,7 @@ const ShopWeekPanel = ({ open, onClose, week, plan, slots }: ShopWeekPanelProps)
   const { data: aisles = [] } = useAisles();
   const [servings, setServings] = useState<Record<SlotKey, number>>({});
   const [choices, setChoices] = useState<Record<string, boolean>>({});
+  const [bought, chooseBase] = useBoughtBases();
   const [isChoosing, setIsChoosing] = useState(false);
   const of = (slot: SlotKey) => servings[slot] ?? (slot === 'lunch' ? 10 : 4);
   const change = (slot: SlotKey, by: number) => setServings({ ...servings, [slot]: Math.max(1, of(slot) + by) });
@@ -39,9 +43,10 @@ const ShopWeekPanel = ({ open, onClose, week, plan, slots }: ShopWeekPanelProps)
 
   const served: ServedRecipe[] = slots.flatMap((slot) => {
     const recipe = recipes?.find((candidate) => candidate.id === plan[slot]?.recipe_id);
-    return recipe ? [{ recipe, servings: of(slot) }] : [];
+    return recipe ? [{ recipe, factor: of(slot) / (recipe.servings || 4) }] : [];
   });
-  const needed = new NeededIngredients(served, aisles).Aisles();
+  const bases = new NeededBases(served, bought);
+  const needed = new NeededIngredients(bases.Lines(), aisles).Aisles();
   const pick = new ShoppingPick(needed, choices);
   const pickedCount = pick.Count();
 
@@ -58,6 +63,7 @@ const ShopWeekPanel = ({ open, onClose, week, plan, slots }: ShopWeekPanelProps)
         days: slots.filter((slot) => slot !== 'lunch').map((date) => ({ date, servings: of(date) })),
         lunch: slots.includes('lunch') ? { week_start: week.Monday(), servings: of('lunch') } : null,
         excluded: pick.Excluded(),
+        bought: bases.Choices().filter((base) => base.isBought).map((base) => base.id),
       },
       {
         onSuccess: () => {
@@ -73,7 +79,9 @@ const ShopWeekPanel = ({ open, onClose, week, plan, slots }: ShopWeekPanelProps)
   if (isChoosing) {
     return (
       <Panel open={open} onClose={onClose} title="Qu'est-ce qu'il te faut ?">
-        <NeededProductList aisles={needed} pick={pick} onPick={(id, isPicked) => setChoices({ ...choices, [id]: isPicked })} />
+        <NeededProductList aisles={needed} pick={pick} onPick={(id, isPicked) => setChoices({ ...choices, [id]: isPicked })}>
+          <BaseChoices title="Tes bases de la semaine" bases={bases.Choices()} onChoose={chooseBase} />
+        </NeededProductList>
         <div className="mt-3.5 flex flex-none gap-2">
           <Button variant="secondary" size="lg" aria-label="Revenir au nombre de personnes" className="px-4" onClick={() => setIsChoosing(false)}>
             <ArrowLeft />

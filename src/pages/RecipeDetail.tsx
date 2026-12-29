@@ -1,36 +1,37 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarPlus, Check, Ellipsis, ExternalLink, FileDown, Loader2, Minus, Pencil, Plus, ShoppingCart, Trash2 } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, Check, Ellipsis, ExternalLink, FileDown, Loader2, Minus, Package, Pencil, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import ActionMenu from '@/components/common/ActionMenu';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { EmptyState } from '@/components/common/Controls';
 import RecipePhotoFrame from '@/components/recipes/RecipePhotoFrame';
+import RecipeParts from '@/components/recipes/RecipeParts';
 import ShopRecipePanel from '@/components/recipes/ShopRecipePanel';
+import UsedInRecipes from '@/components/recipes/UsedInRecipes';
 import { Button } from '@/components/ui/button';
 import PlanRecipePanel from '@/components/week/PlanRecipePanel';
-import { Quantity } from '@/domain/Quantity';
+import { ComposedRecipe } from '@/domain/ComposedRecipe';
+import { ReadyMade } from '@/domain/ReadyMade';
 import { RecipeCard } from '@/domain/RecipeCard';
-import type { Recipe } from '@/domain/Rows';
-import { useDeleteRecipe, useRecipe } from '@/hooks/useRecipes';
+import { RecipeServing } from '@/domain/RecipeServing';
+import { useDeleteRecipe, useRecipe, useRecipes } from '@/hooks/useRecipes';
 import { StoredPhoto } from '@/lib/RecipePhotoFile';
 import { showFailure } from '@/lib/failure';
 import { cn } from '@/lib/utils';
 
-const scaled = (recipe: Recipe, servings: number) => servings / (recipe.servings ?? 4);
-
-const Servings = ({ servings, onChange, compact }: { servings: number; onChange: (servings: number) => void; compact: boolean }) => {
-  const button = 'grid h-11 w-11 place-items-center rounded-xl text-primary hover:bg-accent md:h-10 md:w-10';
-  const text = <span className="font-semibold md:text-[14.5px]">{compact ? `${servings} pers.` : `Pour ${servings} personne${servings > 1 ? 's' : ''}`}</span>;
+const Servings = ({ serving, onChange, compact }: { serving: RecipeServing; onChange: (serving: RecipeServing) => void; compact: boolean }) => {
+  const button = 'grid h-11 w-11 flex-none place-items-center rounded-xl text-primary hover:bg-accent md:h-10 md:w-10';
+  const text = <span className="font-semibold md:text-[14.5px]">{compact ? serving.ShortLabel() : serving.Label()}</span>;
   return (
     <>
       {!compact && text}
       <div className="-mr-1.5 flex items-center gap-1 md:-mr-2.5 md:gap-0">
-        <button type="button" aria-label="Une personne de moins" className={button} onClick={() => onChange(Math.max(1, servings - 1))}>
+        <button type="button" aria-label={`Moins, ${serving.Less().ShortLabel()}`} className={button} onClick={() => onChange(serving.Less())}>
           <Minus className="h-5 w-5 md:h-[18px] md:w-[18px]" />
         </button>
         {compact && text}
-        <button type="button" aria-label="Une personne de plus" className={button} onClick={() => onChange(servings + 1)}>
+        <button type="button" aria-label={`Plus, ${serving.More().ShortLabel()}`} className={button} onClick={() => onChange(serving.More())}>
           <Plus className="h-5 w-5 md:h-[18px] md:w-[18px]" />
         </button>
       </div>
@@ -38,36 +39,12 @@ const Servings = ({ servings, onChange, compact }: { servings: number; onChange:
   );
 };
 
-const Ingredients = ({ recipe, servings }: { recipe: Recipe; servings: number }) => (
-  <ul>
-    {recipe.ingredients.map((ingredient) => (
-      <li key={ingredient.id} className="flex gap-3.5 border-t border-border py-[8.5px]">
-        <span className="w-[62px] flex-none font-semibold tabular-nums text-primary">
-          {new Quantity(ingredient.quantity, ingredient.units?.abbreviation ?? ingredient.units?.name ?? null).Scaled(scaled(recipe, servings)).Label()}
-        </span>
-        <span>{ingredient.shopping_products.name}</span>
-      </li>
-    ))}
-  </ul>
-);
-
-const Steps = ({ recipe }: { recipe: Recipe }) => (
-  <ol className="flex flex-col gap-3.5 md:gap-3">
-    {recipe.steps.map((step, index) => (
-      <li key={step.id} className="flex gap-3 md:gap-3.5">
-        <span className="min-w-[22px] flex-none font-display text-xl font-bold leading-[1.1] text-primary">{index + 1}</span>
-        <span className="max-w-[68ch] whitespace-pre-line text-pretty leading-[1.48]">{step.content}</span>
-      </li>
-    ))}
-  </ol>
-);
-
-const RecipeDetail = () => {
-  const { id } = useParams<{ id: string }>();
+const RecipePage = ({ id }: { id: string }) => {
   const navigate = useNavigate();
   const { data: recipe, isLoading } = useRecipe(id);
   const deleteRecipe = useDeleteRecipe();
-  const [chosenServings, setChosenServings] = useState<number | null>(null);
+  const { data: recipes = [] } = useRecipes();
+  const [chosenServing, setChosenServing] = useState<RecipeServing | null>(null);
   const [tab, setTab] = useState<'ingredients' | 'steps'>('ingredients');
   const [isPlanning, setIsPlanning] = useState(false);
   const [isShopping, setIsShopping] = useState(false);
@@ -91,18 +68,22 @@ const RecipeDetail = () => {
     );
   }
 
-  const servings = chosenServings ?? recipe.servings ?? 4;
+  const serving = chosenServing ?? new RecipeServing(recipe);
   const card = new RecipeCard(recipe);
+  const composed = new ComposedRecipe(recipe);
+  const parts = composed.Parts(serving.Factor());
+  const usedIn = recipes.filter((other) => other.recipe_bases.some((link) => link.base.id === recipe.id));
+  const isBase = recipe.recipe_type === 'base';
 
-  const changeServings = (next: number) => {
-    setChosenServings(next);
+  const changeServing = (next: RecipeServing) => {
+    setChosenServing(next);
     setIsAdded(false);
   };
 
   const exportPdf = async () => {
     try {
       const [{ jsPDF }, { RecipePdf }] = await Promise.all([import('jspdf'), import('@/lib/RecipePdf')]);
-      await new RecipePdf(recipe, servings, new jsPDF()).Save();
+      await new RecipePdf(recipe, serving, new jsPDF()).Save();
     } catch (error) {
       showFailure("Le PDF n'a pas été créé")(error);
     }
@@ -120,12 +101,19 @@ const RecipeDetail = () => {
 
   const roundButton = 'grid h-11 w-11 place-items-center rounded-full bg-white/95 text-foreground';
   const shopIcon = isAdded ? <Check /> : <ShoppingCart />;
-  const canShop = recipe.ingredients.length > 0 && !isAdded;
+  const canShop = composed.Ingredients().length > 0 && !isAdded;
   const source = recipe.source_url && /^https?:\/\//.test(recipe.source_url) && (
     <a href={recipe.source_url} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-1.5 text-sm font-semibold text-primary md:h-auto">
       <ExternalLink className="h-4 w-4" />
       Recette d'origine
     </a>
+  );
+
+  const ready = recipe.ready_product && (
+    <p className="flex items-center gap-2.5 border-t border-border py-2.5 text-sm text-muted-foreground">
+      <Package className="h-[18px] w-[18px] flex-none" />
+      Existe tout fait : {new ReadyMade(recipe).Label(serving.Factor())}
+    </p>
   );
 
   return (
@@ -172,22 +160,26 @@ const RecipeDetail = () => {
         {tab === 'ingredients' ? (
           <div className="px-4 pb-4 pt-1.5">
             <div className="flex items-center justify-between">
-              <Servings servings={servings} onChange={changeServings} compact={false} />
+              <Servings serving={serving} onChange={changeServing} compact={false} />
             </div>
-            <Ingredients recipe={recipe} servings={servings} />
+            <RecipeParts parts={parts} content="ingredients" />
+            {ready}
+            <UsedInRecipes recipes={usedIn} />
           </div>
         ) : (
           <div className="flex flex-col gap-3.5 px-4 pb-5 pt-3">
             {card.Timing() && <p className="text-[13.5px] text-muted-foreground">{card.Timing()}</p>}
-            <Steps recipe={recipe} />
+            <RecipeParts parts={parts} content="steps" />
             {source}
           </div>
         )}
         <div className="fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-border bg-card px-4 pb-[calc(11px+env(safe-area-inset-bottom))] pt-[9px]">
-          <Button variant="secondary" size="lg" className="px-4" onClick={() => setIsPlanning(true)}>
-            <CalendarPlus />
-            Planifier
-          </Button>
+          {!isBase && (
+            <Button variant="secondary" size="lg" className="px-4" onClick={() => setIsPlanning(true)}>
+              <CalendarPlus />
+              Planifier
+            </Button>
+          )}
           <Button size="lg" className="flex-1" onClick={() => setIsShopping(true)} disabled={!canShop}>
             {shopIcon}
             {isAdded ? 'Ajouté' : 'Aux courses'}
@@ -223,10 +215,14 @@ const RecipeDetail = () => {
             <section className="rounded-[18px] bg-card px-5 pb-2 pt-3">
               <div className="mb-1.5 flex items-center justify-between">
                 <h2 className="text-xl">Ingrédients</h2>
-                <Servings servings={servings} onChange={changeServings} compact />
+                <Servings serving={serving} onChange={changeServing} compact />
               </div>
-              <Ingredients recipe={recipe} servings={servings} />
+              <div className={cn(recipe.recipe_bases.length > 0 && '-mx-1.5 pb-2 pt-1')}>
+                <RecipeParts parts={parts} content="ingredients" />
+              </div>
+              {ready}
             </section>
+            <UsedInRecipes recipes={usedIn} />
           </div>
           <div className="flex min-w-0 flex-col gap-[18px] max-lg:order-first">
             <div className="flex flex-col gap-2">
@@ -240,31 +236,42 @@ const RecipeDetail = () => {
                 {shopIcon}
                 {isAdded ? 'Ajouté aux courses' : 'Ajouter aux courses'}
               </Button>
-              <Button variant="secondary" onClick={() => setIsPlanning(true)}>
-                <CalendarPlus />
-                Planifier
-              </Button>
+              {!isBase && (
+                <Button variant="secondary" onClick={() => setIsPlanning(true)}>
+                  <CalendarPlus />
+                  Planifier
+                </Button>
+              )}
             </div>
             <section className="border-t border-border pt-4">
               <h2 className="mb-3 text-xl">Préparation</h2>
-              <Steps recipe={recipe} />
+              <RecipeParts parts={parts} content="steps" />
             </section>
           </div>
         </div>
       </div>
 
       <PlanRecipePanel recipe={recipe} open={isPlanning} onClose={() => setIsPlanning(false)} />
-      <ShopRecipePanel recipe={recipe} servings={servings} open={isShopping} onClose={() => setIsShopping(false)} onAdded={() => setIsAdded(true)} />
+      <ShopRecipePanel recipe={recipe} serving={serving} open={isShopping} onClose={() => setIsShopping(false)} onAdded={() => setIsAdded(true)} />
       <ConfirmDialog
         open={isDeleting}
         onClose={() => setIsDeleting(false)}
         onConfirm={remove}
-        title={`Supprimer « ${recipe.title} » ?`}
-        message="La recette disparaît pour vous deux, avec ses étapes et sa place dans la semaine. C'est définitif."
-        action="Supprimer"
+        title={usedIn.length > 0 ? `« ${recipe.title} » est utilisée` : `Supprimer « ${recipe.title} » ?`}
+        message={
+          usedIn.length > 0
+            ? `Elle sert de base à ${usedIn.map((other) => `« ${other.title} »`).join(', ')} : retire-la d'abord de ${usedIn.length > 1 ? 'ces recettes' : 'cette recette'}.`
+            : "La recette disparaît pour vous deux, avec ses étapes et sa place dans la semaine. C'est définitif."
+        }
+        action={usedIn.length > 0 ? undefined : 'Supprimer'}
       />
     </>
   );
+};
+
+const RecipeDetail = () => {
+  const { id = '' } = useParams<{ id: string }>();
+  return <RecipePage key={id} id={id} />;
 };
 
 export default RecipeDetail;

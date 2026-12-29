@@ -9,11 +9,13 @@ import RecipePhotoFrame from '@/components/recipes/RecipePhotoFrame';
 import TagPanel from '@/components/recipes/TagPanel';
 import { Button } from '@/components/ui/button';
 import { Labels } from '@/domain/Labels';
+import { NeededBases } from '@/domain/NeededBases';
 import { RecipeCard } from '@/domain/RecipeCard';
 import { RecipeFilter } from '@/domain/RecipeFilter';
 import type { FilterChoices } from '@/domain/RecipeFilter';
 import type { Recipe, Tag } from '@/domain/Rows';
 import { Seasons } from '@/domain/Seasons';
+import { useBoughtBases } from '@/hooks/useBoughtBases';
 import { useProducts } from '@/hooks/useProducts';
 import { useProfile } from '@/hooks/useProfile';
 import { useRecipes, useTagRecipes } from '@/hooks/useRecipes';
@@ -63,6 +65,7 @@ const Recipes = () => {
   const { data: profile } = useProfile();
   const addToShopping = useAddToShopping();
   const tagRecipes = useTagRecipes();
+  const [bought] = useBoughtBases();
 
   const preferred: FilterChoices = { ...NO_FILTER, diet: profile?.diet && profile.diet !== 'none' ? profile.diet : '' };
   const [choices, setChoices] = useStoredState<FilterChoices>(sessionStorage, 'cooky.filters', preferred);
@@ -89,9 +92,9 @@ const Recipes = () => {
   const plural = selected.length > 1 ? 's' : '';
 
   const shopSelection = () => {
-    const items = recipes.filter((recipe) => selected.includes(recipe.id)).flatMap((recipe) => recipe.ingredients);
+    const dishes = recipes.filter((recipe) => selected.includes(recipe.id)).map((recipe) => ({ recipe, factor: 1 }));
     addToShopping.mutate(
-      items.map(({ product_id, quantity, unit_id }) => ({ product_id, quantity, unit_id })),
+      new NeededBases(dishes, bought).Lines().map(({ product, quantity, unit }) => ({ product_id: product.id, quantity, unit_id: unit?.id ?? null })),
       {
         onSuccess: () => {
           toast.success(`${selected.length} recette${plural} ajoutée${plural} aux courses`);

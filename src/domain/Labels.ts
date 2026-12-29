@@ -11,6 +11,7 @@ export class Labels {
       ['petit_dejeuner', 'Petit-déjeuner', 'Petits-déjeuners'],
       ['gouter', 'Goûter', 'Goûters'],
       ['boisson', 'Boisson', 'Boissons'],
+      ['base', 'Base', 'Bases'],
     ];
   }
 

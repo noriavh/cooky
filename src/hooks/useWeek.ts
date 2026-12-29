@@ -86,13 +86,14 @@ export interface WeekServings {
   days: { date: string; servings: number }[];
   lunch: { week_start: string; servings: number } | null;
   excluded: string[];
+  bought: string[];
 }
 
 export const useShopWeek = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ days, lunch, excluded }: WeekServings): Promise<number> => {
-      const { data, error } = await supabase.rpc('shop_week', { p_days: days, p_lunch: lunch, p_excluded: excluded });
+    mutationFn: async ({ days, lunch, excluded, bought }: WeekServings): Promise<number> => {
+      const { data, error } = await supabase.rpc('shop_week', { p_days: days, p_lunch: lunch, p_excluded: excluded, p_bought: bought });
       if (error) throw error;
       return data;
     },

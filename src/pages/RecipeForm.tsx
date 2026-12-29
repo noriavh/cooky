@@ -5,9 +5,13 @@ import { toast } from 'sonner';
 import NavigationBlockerDialog from '@/components/NavigationBlockerDialog';
 import { EmptyState, FormField, Segmented, SelectField } from '@/components/common/Controls';
 import QuantityField from '@/components/common/QuantityField';
+import BasesEditor from '@/components/recipes/BasesEditor';
+import type { BaseRow } from '@/components/recipes/BasesEditor';
 import IngredientsEditor from '@/components/recipes/IngredientsEditor';
 import type { IngredientRow } from '@/components/recipes/IngredientsEditor';
 import PhotoField from '@/components/recipes/PhotoField';
+import ReadyProductField from '@/components/recipes/ReadyProductField';
+import type { ReadyChoice } from '@/components/recipes/ReadyProductField';
 import StepsEditor from '@/components/recipes/StepsEditor';
 import type { StepRow } from '@/components/recipes/StepsEditor';
 import TagPanel from '@/components/recipes/TagPanel';
@@ -15,12 +19,15 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { DietScale } from '@/domain/DietScale';
 import { Labels } from '@/domain/Labels';
+import { Quantity } from '@/domain/Quantity';
+import { RecipeYield } from '@/domain/RecipeYield';
 import type { Difficulty, PriceLevel, Recipe, RecipeType, Tag } from '@/domain/Rows';
 import { useNavigationBlocker } from '@/hooks/useNavigationBlocker';
-import { useRecipe, useSaveRecipe } from '@/hooks/useRecipes';
+import { useRecipe, useRecipes, useSaveRecipe } from '@/hooks/useRecipes';
 import { useAisles, useOrigins } from '@/hooks/useReferences';
 import { RecipePhotoFile, StoredPhoto } from '@/lib/RecipePhotoFile';
 import { showFailure } from '@/lib/failure';
+import { cn } from '@/lib/utils';
 
 const labels = new Labels();
 
@@ -40,6 +47,10 @@ interface FormState {
   tags: Tag[];
   ingredients: IngredientRow[];
   steps: StepRow[];
+  yieldQuantity: number;
+  yieldUnit: string;
+  ready: ReadyChoice | null;
+  bases: BaseRow[];
 }
 
 const initialState = (recipe: Recipe | null): FormState => ({
@@ -58,7 +69,11 @@ const initialState = (recipe: Recipe | null): FormState => ({
   tags: recipe?.recipe_tags.map((link) => link.tags) ?? [],
   ingredients:
     recipe?.ingredients.map((row) => ({ key: row.id, product: row.shopping_products, quantity: row.quantity, unitId: row.unit_id })) ?? [],
-  steps: recipe?.steps.map((step) => ({ key: step.id, text: step.content })) ?? [{ key: 'first', text: '' }],
+  steps: recipe?.steps.map((step) => ({ key: step.id, text: step.content, is_title: step.is_title })) ?? [{ key: 'first', text: '', is_title: false }],
+  yieldQuantity: recipe?.yield_quantity ?? recipe?.servings ?? 4,
+  yieldUnit: recipe?.yield_unit ?? '',
+  ready: recipe?.ready_product ? { product: recipe.ready_product, quantity: recipe.ready_quantity, unitId: recipe.ready_unit_id } : null,
+  bases: recipe?.recipe_bases.map(({ base, quantity }) => ({ key: base.id, base, quantity })) ?? [],
 });
 
 const Minutes = ({ label, value, onChange }: { label: string; value: number | null; onChange: (value: number | null) => void }) => (
@@ -73,17 +88,46 @@ const Minutes = ({ label, value, onChange }: { label: string; value: number | nu
   </label>
 );
 
+interface StepperProps {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  className?: string;
+}
+
+const Stepper = ({ label, value, onChange, className }: StepperProps) => {
+  const next = new Quantity(value);
+  const button = 'grid h-9 w-9 flex-none place-items-center rounded-[10px] text-primary hover:bg-accent';
+  return (
+    <div className={cn('field flex h-11 items-center justify-between md:h-10', className)}>
+      <button type="button" aria-label={`${label}, moins`} onClick={() => onChange(next.Decreased())} className={button}>
+        <Minus className="h-4 w-4" />
+      </button>
+      <QuantityField label={label} value={value} onCommit={(amount) => amount && onChange(amount)} className="h-9 w-11 bg-transparent text-center font-semibold outline-none" />
+      <button type="button" aria-label={`${label}, plus`} onClick={() => onChange(next.Increased())} className={button}>
+        <Plus className="h-4 w-4" />
+      </button>
+    </div>
+  );
+};
+
 const RecipeEditor = ({ recipe }: { recipe: Recipe | null }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { data: aisles = [] } = useAisles();
   const { data: origins = [] } = useOrigins();
+  const { data: recipes = [] } = useRecipes();
   const saveRecipe = useSaveRecipe();
   const [form, setForm] = useState<FormState>(() => initialState(recipe));
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isTagging, setIsTagging] = useState(false);
   const { isBlocked, confirmNavigation, cancelNavigation } = useNavigationBlocker({ when: isDirty && !isSaving });
+
+  const isBase = form.type === 'base';
+  const isUsed = recipes.some((other) => other.recipe_bases.some((link) => link.base.id === recipe?.id));
+  const canHaveBases = !isBase && !isUsed;
+  const given = new RecipeYield({ yield_quantity: isBase ? form.yieldQuantity : null, yield_unit: (isBase && form.yieldUnit.trim()) || null, servings: form.servings });
 
   const change = (part: Partial<FormState>) => {
     setForm((current) => ({ ...current, ...part }));
@@ -115,10 +159,16 @@ const RecipeEditor = ({ recipe }: { recipe: Recipe | null }) => {
           origin_id: form.originId || null,
           source_url: form.source.trim() || null,
           diet: new DietScale(aisles).Of(form.ingredients.map((row) => row.product)),
+          yield_quantity: isBase ? form.yieldQuantity : null,
+          yield_unit: (isBase && form.yieldUnit.trim()) || null,
+          ready_product_id: form.ready?.product.id ?? null,
+          ready_quantity: form.ready?.quantity ?? null,
+          ready_unit_id: form.ready?.unitId ?? null,
         },
         ingredients: form.ingredients.map((row) => ({ product_id: row.product.id, quantity: row.quantity, unit_id: row.unitId })),
-        steps: form.steps.map((step) => step.text.trim()).filter((text) => text !== ''),
+        steps: form.steps.filter((step) => step.text.trim() !== '').map((step) => (step.is_title ? { title: step.text.trim() } : step.text.trim())),
         tagIds: form.tags.map((tag) => tag.id),
+        bases: canHaveBases ? form.bases.map((row) => ({ base_id: row.base.id, quantity: row.quantity })) : [],
       });
       if (recipe?.image_url && recipe.image_url !== imageUrl) void new StoredPhoto(recipe.image_url).Discard();
       toast.success('Recette enregistrée');
@@ -170,17 +220,27 @@ const RecipeEditor = ({ recipe }: { recipe: Recipe | null }) => {
                   {labels.RecipeTypes().map(([type, label]) => <option key={type} value={type}>{label}</option>)}
                 </SelectField>
               </FormField>
-              <FormField label="Portions">
-                <div className="field flex h-11 items-center justify-between md:h-10">
-                  <button type="button" aria-label="Une portion de moins" onClick={() => change({ servings: Math.max(1, form.servings - 1) })} className="grid h-9 w-10 place-items-center rounded-[10px] text-primary hover:bg-accent">
-                    <Minus className="h-4 w-4" />
-                  </button>
-                  <QuantityField label="Portions" min={1} value={form.servings} onCommit={(servings) => servings && change({ servings: Math.round(servings) })} className="h-9 w-9 bg-transparent text-center font-semibold outline-none" />
-                  <button type="button" aria-label="Une portion de plus" onClick={() => change({ servings: form.servings + 1 })} className="grid h-9 w-10 place-items-center rounded-[10px] text-primary hover:bg-accent">
-                    <Plus className="h-4 w-4" />
-                  </button>
-                </div>
-              </FormField>
+              {isBase ? (
+                <FormField label="Donne" className="col-span-2">
+                  <div className="flex gap-1.5">
+                    <Stepper label="Quantité donnée" value={form.yieldQuantity} onChange={(yieldQuantity) => change({ yieldQuantity })} className="w-[128px] flex-none" />
+                    <input
+                      type="text"
+                      aria-label="Unité de ce que donne la base"
+                      placeholder="pâtons, g, bol"
+                      maxLength={40}
+                      value={form.yieldUnit}
+                      onChange={(event) => change({ yieldUnit: event.target.value })}
+                      className="field h-11 min-w-0 flex-1 px-3 md:h-10 md:w-[130px] md:flex-none"
+                    />
+                  </div>
+                </FormField>
+              ) : (
+                <FormField label="Portions">
+                  <Stepper label="Portions" value={form.servings} onChange={(servings) => change({ servings: Math.round(servings) })} />
+                </FormField>
+              )}
+              {(isBase || isUsed || form.ready) && <ReadyProductField choice={form.ready} given={given.Label(given.Amount())} onChange={(ready) => change({ ready })} />}
               <FormField label="Préparation"><Minutes label="Préparation" value={form.prep} onChange={(prep) => change({ prep })} /></FormField>
               <FormField label="Cuisson"><Minutes label="Cuisson" value={form.cook} onChange={(cook) => change({ cook })} /></FormField>
               <FormField label="Difficulté" className="col-span-2">
@@ -242,6 +302,7 @@ const RecipeEditor = ({ recipe }: { recipe: Recipe | null }) => {
             className="field h-11 px-3.5 md:h-10"
           />
         </FormField>
+        {canHaveBases && <BasesEditor rows={form.bases} recipes={recipes.filter((other) => other.id !== recipe?.id)} onChange={(bases) => change({ bases })} />}
         <div className="grid items-start gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
           <IngredientsEditor rows={form.ingredients} onChange={(ingredients) => change({ ingredients })} />
           <StepsEditor rows={form.steps} onChange={(steps) => change({ steps })} />

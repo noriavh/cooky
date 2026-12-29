@@ -1,3 +1,4 @@
+import { ComposedRecipe } from './ComposedRecipe';
 import { DietScale } from './DietScale';
 import type { Diet, Recipe } from './Rows';
 import { SearchText } from './SearchText';
@@ -31,15 +32,16 @@ export class RecipeFilter {
   private MatchesText(recipe: Recipe): boolean {
     const searched: SearchText = new SearchText(this.choices.text);
     if (searched.IsEmpty() || searched.IsWithin(recipe.title)) return true;
-    return recipe.ingredients.some((ingredient) => searched.IsWithin(ingredient.shopping_products.name));
+    if (recipe.recipe_bases.some((link) => searched.IsWithin(link.base.title))) return true;
+    return new ComposedRecipe(recipe).Ingredients().some((ingredient) => searched.IsWithin(ingredient.shopping_products.name));
   }
 
   private MatchesKind(recipe: Recipe): boolean {
     const { type, difficulty, season, diet } = this.choices;
     if (type && recipe.recipe_type !== type) return false;
     if (difficulty && recipe.difficulty !== difficulty) return false;
-    if (season && !this.seasons.IsRecipeInSeason(recipe)) return false;
-    return !diet || new DietScale([]).Accepts(diet as Diet, recipe.diet);
+    if (season && !this.seasons.AreInSeason(new ComposedRecipe(recipe).Ingredients())) return false;
+    return !diet || new DietScale([]).Accepts(diet as Diet, new ComposedRecipe(recipe).Diet());
   }
 
   private MatchesOrigin(recipe: Recipe): boolean {

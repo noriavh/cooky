@@ -39,7 +39,7 @@ const ProductSheet = ({ product, initialName = '', onClose, onMerge }: ProductSh
   const [isAlwaysHome, setIsAlwaysHome] = useState(product?.is_always_home ?? false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const uses = product ? recipes.filter((recipe) => recipe.ingredients.some((row) => row.product_id === product.id)) : [];
+  const uses = product ? recipes.filter((recipe) => recipe.ready_product_id === product.id || recipe.ingredients.some((row) => row.product_id === product.id)) : [];
   const isSaving = createProduct.isPending || saveProduct.isPending;
 
   const save = async (event: React.FormEvent) => {

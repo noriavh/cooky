@@ -16,7 +16,7 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   title: string;
   message: string;
-  action: string;
+  action?: string;
 }
 
 const ConfirmDialog = ({ open, onClose, onConfirm, title, message, action }: ConfirmDialogProps) => (
@@ -27,10 +27,12 @@ const ConfirmDialog = ({ open, onClose, onConfirm, title, message, action }: Con
         <AlertDialogDescription>{message}</AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
-        <AlertDialogCancel>Annuler</AlertDialogCancel>
-        <AlertDialogAction className={buttonVariants({ variant: 'destructive' })} onClick={onConfirm}>
-          {action}
-        </AlertDialogAction>
+        <AlertDialogCancel>{action ? 'Annuler' : 'Compris'}</AlertDialogCancel>
+        {action && (
+          <AlertDialogAction className={buttonVariants({ variant: 'destructive' })} onClick={onConfirm}>
+            {action}
+          </AlertDialogAction>
+        )}
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

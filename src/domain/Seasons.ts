@@ -1,4 +1,4 @@
-import type { Product, Recipe } from './Rows';
+import type { Ingredient, Product } from './Rows';
 
 export class Seasons {
   constructor(
@@ -10,8 +10,8 @@ export class Seasons {
     return this.Months(productId).includes(this.month);
   }
 
-  IsRecipeInSeason(recipe: Pick<Recipe, 'ingredients'>): boolean {
-    const seasonal: string[] = recipe.ingredients
+  AreInSeason(ingredients: Pick<Ingredient, 'product_id'>[]): boolean {
+    const seasonal: string[] = ingredients
       .map((ingredient) => ingredient.product_id)
       .filter((productId) => this.Months(productId).length > 0);
     return seasonal.every((productId) => this.IsProductInSeason(productId));

@@ -3,12 +3,19 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import type { Recipe } from '@/domain/Rows';
 
-const RECIPE_SELECT = `
+const CONTENT_SELECT = `
   *,
-  origins (*),
   ingredients (*, units (*), shopping_products (id, name, aisle_id, is_always_home)),
   steps (*),
-  recipe_tags (tags (*))
+  ready_product:shopping_products!recipes_ready_product_id_fkey (id, name, aisle_id, is_always_home),
+  ready_unit:units!recipes_ready_unit_id_fkey (*)
+`;
+
+const RECIPE_SELECT = `
+  ${CONTENT_SELECT},
+  origins (*),
+  recipe_tags (tags (*)),
+  recipe_bases!recipe_bases_recipe_id_fkey (quantity, position, base:recipes!recipe_bases_base_id_fkey (${CONTENT_SELECT}))
 `;
 
 const recipeQuery = () =>
@@ -16,7 +23,10 @@ const recipeQuery = () =>
     .from('recipes')
     .select(RECIPE_SELECT)
     .order('position', { referencedTable: 'ingredients', ascending: true })
-    .order('position', { referencedTable: 'steps', ascending: true });
+    .order('position', { referencedTable: 'steps', ascending: true })
+    .order('position', { referencedTable: 'recipe_bases', ascending: true })
+    .order('position', { referencedTable: 'recipe_bases.base.ingredients', ascending: true })
+    .order('position', { referencedTable: 'recipe_bases.base.steps', ascending: true });
 
 export interface RecipeFields {
   title: string;
@@ -31,14 +41,20 @@ export interface RecipeFields {
   origin_id: string | null;
   source_url: string | null;
   diet: string;
+  yield_quantity: number | null;
+  yield_unit: string | null;
+  ready_product_id: string | null;
+  ready_quantity: number | null;
+  ready_unit_id: string | null;
 }
 
 export interface RecipeDraft {
   id: string | null;
   fields: RecipeFields;
   ingredients: { product_id: string; quantity: number | null; unit_id: string | null }[];
-  steps: string[];
+  steps: (string | { title: string })[];
   tagIds: string[];
+  bases: { base_id: string; quantity: number }[];
 }
 
 export const useRecipes = () =>
@@ -87,6 +103,7 @@ export const useSaveRecipe = () => {
         p_ingredients: draft.ingredients,
         p_steps: draft.steps,
         p_tag_ids: draft.tagIds,
+        p_bases: draft.bases,
       });
       if (error) throw error;
       return data;
