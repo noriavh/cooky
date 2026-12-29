@@ -342,6 +342,42 @@ export type Database = {
         }
         Relationships: []
       }
+      recipe_bases: {
+        Row: {
+          base_id: string
+          position: number
+          quantity: number
+          recipe_id: string
+        }
+        Insert: {
+          base_id: string
+          position?: number
+          quantity: number
+          recipe_id: string
+        }
+        Update: {
+          base_id?: string
+          position?: number
+          quantity?: number
+          recipe_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_bases_base_id_fkey"
+            columns: ["base_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipe_bases_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recipe_tags: {
         Row: {
           recipe_id: string
@@ -385,11 +421,16 @@ export type Database = {
           origin_id: string | null
           prep_time: number | null
           price_level: Database["public"]["Enums"]["price_level"] | null
+          ready_product_id: string | null
+          ready_quantity: number | null
+          ready_unit_id: string | null
           recipe_type: Database["public"]["Enums"]["recipe_type"]
           servings: number | null
           source_url: string | null
           title: string
           updated_at: string
+          yield_quantity: number | null
+          yield_unit: string | null
         }
         Insert: {
           cook_time?: number | null
@@ -403,11 +444,16 @@ export type Database = {
           origin_id?: string | null
           prep_time?: number | null
           price_level?: Database["public"]["Enums"]["price_level"] | null
+          ready_product_id?: string | null
+          ready_quantity?: number | null
+          ready_unit_id?: string | null
           recipe_type?: Database["public"]["Enums"]["recipe_type"]
           servings?: number | null
           source_url?: string | null
           title: string
           updated_at?: string
+          yield_quantity?: number | null
+          yield_unit?: string | null
         }
         Update: {
           cook_time?: number | null
@@ -421,11 +467,16 @@ export type Database = {
           origin_id?: string | null
           prep_time?: number | null
           price_level?: Database["public"]["Enums"]["price_level"] | null
+          ready_product_id?: string | null
+          ready_quantity?: number | null
+          ready_unit_id?: string | null
           recipe_type?: Database["public"]["Enums"]["recipe_type"]
           servings?: number | null
           source_url?: string | null
           title?: string
           updated_at?: string
+          yield_quantity?: number | null
+          yield_unit?: string | null
         }
         Relationships: [
           {
@@ -433,6 +484,20 @@ export type Database = {
             columns: ["origin_id"]
             isOneToOne: false
             referencedRelation: "origins"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipes_ready_product_id_fkey"
+            columns: ["ready_product_id"]
+            isOneToOne: false
+            referencedRelation: "shopping_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipes_ready_unit_id_fkey"
+            columns: ["ready_unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
             referencedColumns: ["id"]
           },
         ]
@@ -531,18 +596,21 @@ export type Database = {
         Row: {
           content: string
           id: string
+          is_title: boolean
           position: number
           recipe_id: string
         }
         Insert: {
           content: string
           id?: string
+          is_title?: boolean
           position: number
           recipe_id: string
         }
         Update: {
           content?: string
           id?: string
+          is_title?: boolean
           position?: number
           recipe_id?: string
         }
@@ -575,16 +643,19 @@ export type Database = {
         Row: {
           abbreviation: string | null
           id: string
+          is_measured: boolean
           name: string
         }
         Insert: {
           abbreviation?: string | null
           id?: string
+          is_measured?: boolean
           name: string
         }
         Update: {
           abbreviation?: string | null
           id?: string
+          is_measured?: boolean
           name?: string
         }
         Relationships: []
@@ -644,9 +715,14 @@ export type Database = {
         }
         Returns: Json
       }
+      recipes_with_product: {
+        Args: { p_product_id: string }
+        Returns: string[]
+      }
       save_aisle_order: { Args: { p_aisle_ids: string[] }; Returns: undefined }
       save_recipe: {
         Args: {
+          p_bases?: Json
           p_fields: Json
           p_ingredients?: Json
           p_recipe_id: string
@@ -655,7 +731,15 @@ export type Database = {
         }
         Returns: string
       }
-      shop_week: { Args: { p_days: Json; p_excluded?: string[]; p_lunch?: Json }; Returns: number }
+      shop_week: {
+        Args: {
+          p_bought?: string[]
+          p_days: Json
+          p_excluded?: string[]
+          p_lunch?: Json
+        }
+        Returns: number
+      }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
     }
@@ -672,6 +756,7 @@ export type Database = {
         | "boisson"
         | "petit_dejeuner"
         | "gouter"
+        | "base"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -811,6 +896,7 @@ export const Constants = {
         "boisson",
         "petit_dejeuner",
         "gouter",
+        "base",
       ],
     },
   },

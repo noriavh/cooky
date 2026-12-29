@@ -134,6 +134,55 @@ END; $$;
 SELECT pg_temp.expect('recette créée avec photo', (SELECT image_url = 'http://photo' AND created_by = (SELECT one FROM people) FROM public.recipes
   WHERE id = public.save_recipe(NULL, '{"title": "Neuve", "image_url": "http://photo"}', (SELECT jsonb_agg(jsonb_build_object('product_id', id, 'quantity', 1)) FROM goods WHERE n <= 2), '["a"]') ) IS NOT FALSE);
 
+-- Bases d'une recette
+CREATE TEMP TABLE baked ON COMMIT DROP AS SELECT
+  public.save_recipe(NULL, jsonb_build_object('title', 'Pâte d''essai', 'recipe_type', 'base', 'yield_quantity', 4, 'yield_unit', 'pâtons',
+    'ready_product_id', (SELECT id FROM goods WHERE n = 12), 'ready_quantity', 1),
+    (SELECT jsonb_agg(jsonb_build_object('product_id', id, 'quantity', 100)) FROM goods WHERE n IN (10, 11)), '[{"title": "La veille"}, "Pétrir"]') AS dough,
+  public.save_recipe(NULL, jsonb_build_object('title', 'Houmous d''essai', 'recipe_type', 'apero', 'servings', 2),
+    (SELECT jsonb_agg(jsonb_build_object('product_id', id, 'quantity', 10)) FROM goods WHERE n = 13), '["Mixer"]') AS dip;
+ALTER TABLE baked ADD COLUMN pizza uuid;
+UPDATE baked SET pizza = public.save_recipe(NULL, '{"title": "Pizza d''essai", "servings": 2}',
+  (SELECT jsonb_agg(jsonb_build_object('product_id', id, 'quantity', 50)) FROM goods WHERE n IN (10, 14)), '["Garnir"]', NULL,
+  jsonb_build_array(jsonb_build_object('base_id', dough, 'quantity', 2), jsonb_build_object('base_id', dip, 'quantity', 1)));
+
+SELECT pg_temp.expect('un titre n''est pas une étape', (SELECT array_agg(content || is_title ORDER BY position) = ARRAY['La veilletrue', 'Pétrirfalse'] FROM public.steps WHERE recipe_id = (SELECT dough FROM baked)));
+SELECT pg_temp.expect('les bases gardent leur ordre', (SELECT array_agg(base_id ORDER BY position) = (SELECT ARRAY[dough, dip] FROM baked) FROM public.recipe_bases WHERE recipe_id = (SELECT pizza FROM baked)));
+SELECT public.save_recipe(pizza, '{"description": "Autre chose"}') FROM baked;
+SELECT pg_temp.expect('modifier un champ garde les bases', (SELECT count(*) = 2 FROM public.recipe_bases WHERE recipe_id = (SELECT pizza FROM baked)));
+SELECT pg_temp.refused('une base ne contient pas de base', $$SELECT public.save_recipe(dough, '{}', NULL, NULL, NULL, jsonb_build_array(jsonb_build_object('base_id', dip, 'quantity', 1))) FROM baked$$);
+SELECT pg_temp.refused('une recette avec des bases ne sert pas de base', $$SELECT public.save_recipe(recipe, '{}', NULL, NULL, NULL, jsonb_build_array(jsonb_build_object('base_id', pizza, 'quantity', 1))) FROM baked, people$$);
+SELECT pg_temp.refused('une recette qui sert de base n''en contient pas', $$SELECT public.save_recipe(dip, '{}', NULL, NULL, NULL, jsonb_build_array(jsonb_build_object('base_id', recipe, 'quantity', 1))) FROM baked, people$$);
+SELECT pg_temp.refused('une recette ne se contient pas elle-même', $$SELECT public.save_recipe(recipe, '{}', NULL, NULL, NULL, jsonb_build_array(jsonb_build_object('base_id', recipe, 'quantity', 1))) FROM people$$);
+SELECT pg_temp.refused('une recette avec des bases ne devient pas une base', $$UPDATE public.recipes SET recipe_type = 'base' WHERE id = (SELECT pizza FROM baked)$$);
+SELECT pg_temp.refused('une base utilisée ne se supprime pas', $$DELETE FROM public.recipes WHERE id = (SELECT dough FROM baked)$$);
+SELECT pg_temp.refused('un produit tout fait est alimentaire', $$UPDATE public.recipes SET ready_product_id = (SELECT product.id FROM public.shopping_products AS product JOIN public.aisles ON aisles.id = aisle_id WHERE NOT is_food LIMIT 1) WHERE id = (SELECT dough FROM baked)$$);
+SELECT pg_temp.refused('un produit tout fait reste alimentaire', $$UPDATE public.shopping_products SET aisle_id = (SELECT id FROM public.aisles WHERE NOT is_food LIMIT 1) WHERE id = (SELECT id FROM goods WHERE n = 12)$$);
+
+UPDATE public.shopping_products SET is_always_home = false WHERE is_always_home;
+CREATE FUNCTION pg_temp.shopped(p_bought uuid[]) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  DELETE FROM public.shopping_list_items;
+  DELETE FROM public.planned_dishes WHERE date IN ('2030-03-01', '2030-03-02');
+  INSERT INTO public.planned_dishes (date, recipe_id) SELECT day, pizza FROM baked, unnest(ARRAY['2030-03-01', '2030-03-02']::date[]) AS day;
+  PERFORM public.shop_week('[{"date": "2030-03-01", "servings": 3}, {"date": "2030-03-02", "servings": 3}]', NULL, '{}', p_bought);
+  RETURN (SELECT string_agg(goods.n || ':' || trim_scale(quantity), ' ' ORDER BY goods.n) FROM public.shopping_list_items JOIN goods ON goods.id = product_id);
+END; $$;
+SELECT pg_temp.expect('une base faite maison ajoute ses ingrédients', pg_temp.shopped(NULL) = '10:300 11:150 13:15 14:150');
+SELECT pg_temp.expect('une base achetée ajoute son produit, par nombre entier', pg_temp.shopped((SELECT ARRAY[dough] FROM baked)) = '10:150 12:2 13:15 14:150');
+SELECT pg_temp.expect('une base sans produit tout fait reste maison', pg_temp.shopped((SELECT ARRAY[dip] FROM baked)) = '10:300 11:150 13:15 14:150');
+UPDATE public.recipes SET ready_unit_id = (SELECT id FROM public.units WHERE name = 'kilogramme') WHERE id = (SELECT dough FROM baked);
+SELECT pg_temp.expect('une quantité mesurée reste exacte', pg_temp.shopped((SELECT ARRAY[dough] FROM baked)) = '10:150 12:1.5 13:15 14:150');
+DELETE FROM public.shopping_list_items;
+
+DO $$
+DECLARE preview jsonb; source uuid := (SELECT id FROM goods WHERE n = 12); target uuid := (SELECT id FROM goods WHERE n = 15);
+BEGIN
+  preview := public.preview_product_merge(source, target);
+  PERFORM public.merge_products((preview ->> 'merge_id')::uuid, preview #>> '{source,name}');
+  PERFORM pg_temp.expect('la fusion déplace le produit tout fait', (SELECT ready_product_id = target FROM public.recipes WHERE id = (SELECT dough FROM baked)));
+END; $$;
+
 -- Fusion
 INSERT INTO public.shopping_list_items (product_id, quantity) SELECT id, 4 FROM goods WHERE n = 2 ON CONFLICT DO NOTHING;
 DO $$
@@ -155,6 +204,7 @@ SELECT pg_temp.refused('connecteur : pas de suppression de produit', 'DELETE FRO
 SELECT pg_temp.refused('connecteur : pas de changement de profil', $$UPDATE public.profiles SET username = 'x'$$);
 SELECT pg_temp.refused('connecteur : pas de changement de rayon', 'UPDATE public.aisles SET position = 0');
 INSERT INTO public.planned_dishes (date, choice) VALUES ('2030-02-01', 'sortir');
+SELECT pg_temp.expect('connecteur : enregistre une recette avec une base', (SELECT public.save_recipe(recipe, '{}', NULL, NULL, NULL, jsonb_build_array(jsonb_build_object('base_id', dip, 'quantity', 1))) = recipe FROM baked, people));
 SELECT pg_temp.expect('connecteur : remplit la semaine', EXISTS (SELECT 1 FROM public.planned_dishes WHERE date = '2030-02-01'));
 RESET role;
 
