@@ -7,16 +7,17 @@ import { supabase } from '@/integrations/supabase/client';
 import { ReturnPath } from '@/lib/ReturnPath';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import cookyLogo from '@/assets/cooky-logo.png';
+import { Mascot } from '@/components/common/Mascot';
 
 const allowedActions = [
-  'Lire, créer et modifier tes recettes et leurs photos',
-  'Lire, créer et modifier tes produits (et les produits globaux si tu es administrateur)',
-  'Lire et modifier ta liste de courses, y compris retirer des articles',
+  'Lire, créer et modifier les recettes et leurs photos',
+  'Lire, créer, modifier et fusionner les produits',
+  'Lire et modifier la liste de courses, y compris retirer des articles',
+  'Lire et remplir la semaine',
 ];
 
 const forbiddenActions = [
-  'Supprimer une recette ou un produit',
+  'Supprimer une recette',
   'Accéder à ton journal alimentaire',
 ];
 
@@ -65,11 +66,11 @@ const OAuthConsent = () => {
   const isBusy = decision.isPending || isLeaving;
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md shadow-card">
+    <main className="min-h-dvh flex items-center justify-center bg-background p-4">
+      <Card className="w-full max-w-md ">
         {isInvalid ? (
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-display">Demande expirée ou invalide</CardTitle>
+            <CardTitle className="text-2xl">Demande expirée ou invalide</CardTitle>
             <CardDescription>Relance la connexion à Cooky depuis l'application d'où tu viens.</CardDescription>
           </CardHeader>
         ) : !isReady ? (
@@ -79,8 +80,8 @@ const OAuthConsent = () => {
         ) : (
           <>
             <CardHeader className="items-center text-center">
-              <img src={cookyLogo} alt="Cooky" className="w-16 h-16 object-contain" />
-              <CardTitle className="text-2xl font-display">
+              <Mascot size={64} />
+              <CardTitle className="text-2xl">
                 Autoriser « {request.client.name} » à accéder à ton compte Cooky ?
               </CardTitle>
               <CardDescription>Connecté en tant que {request.user.email}</CardDescription>
@@ -101,7 +102,7 @@ const OAuthConsent = () => {
                 ))}
               </ul>
               {request.redirect_uri && (
-                <p className="rounded-md bg-muted p-3">
+                <p className="rounded-xl bg-muted p-3">
                   Tu seras renvoyé vers <strong className="break-all">{new URL(request.redirect_uri).host}</strong>.
                   Refuse si tu ne reconnais pas cette adresse ou si tu n'as pas lancé cette connexion.
                 </p>

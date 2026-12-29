@@ -34,6 +34,7 @@ export class RecipeDrafts implements IRecipeDrafts {
 
   private async Lines(ingredients: IngredientInput[]): Promise<IngredientLines> {
     const [shelf, units] = await Promise.all([this.products.Shelf(), this.catalog.Units()]);
-    return new IngredientLines(ingredients.map((ingredient) => new IngredientLine(ingredient, shelf, units)));
+    const products = shelf.Linked(ingredients);
+    return new IngredientLines(ingredients.map((ingredient, index) => new IngredientLine(ingredient, products[index], units)));
   }
 }

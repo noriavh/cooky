@@ -1,120 +1,64 @@
-import { Navigate, Link, useParams, useLocation } from 'react-router-dom';
-import { format, parse } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { useAuth } from '@/contexts/AuthContext';
-import { useJournalProductStats, useJournalProductHistory } from '@/hooks/useJournalHistory';
-import { slotLabel, SCORE_COLORS, SCORE_LABELS, UNSCORED_LABEL } from '@/lib/journal';
+import { useLocation, useParams } from 'react-router-dom';
+import { EmptyState } from '@/components/common/Controls';
+import { ScoreBar } from '@/components/journal/ProductStatsRow';
+import BackHeader from '@/components/layout/BackHeader';
+import { useJournalProductHistory, useJournalProductStats } from '@/hooks/useJournalHistory';
+import { SCORE_COLORS, SCORE_LABELS, UNSCORED_LABEL, slotLabel } from '@/lib/journal';
 import { cn } from '@/lib/utils';
 
+const shortDate = (date: string) => format(parseISO(date), 'd MMM yyyy', { locale: fr });
+
 const JournalProductDetail = () => {
-  const { user, loading } = useAuth();
-  const { productId } = useParams<{ productId: string }>();
-  const location = useLocation();
-  const backPath = location.pathname.startsWith('/journal/products')
-    ? '/journal/products'
-    : '/journal/history';
-
+  const { productId = '' } = useParams<{ productId: string }>();
+  const { pathname } = useLocation();
   const { data: allStats = [] } = useJournalProductStats();
-  const { data: history = [], isLoading } = useJournalProductHistory(productId ?? '');
-
-  const stats = allStats.find((s) => s.productId === productId);
-  const scored = stats ? stats.green + stats.orange + stats.red : 0;
-
-  if (loading) {
-    return <div className="p-6">Chargement...</div>;
-  }
-
-  if (!user) {
-    return <Navigate to="/auth" replace />;
-  }
+  const { data: history = [], isLoading } = useJournalProductHistory(productId);
+  const stats = allStats.find((row) => row.productId === productId);
+  const isScored = !!stats && stats.green + stats.orange + stats.red > 0;
 
   return (
-    <div className="pb-20 md:pb-6 max-w-3xl">
-      <div className="flex items-center gap-2 mb-4">
-        <Link to={backPath}>
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-        </Link>
-        <h1 className="text-xl md:text-2xl font-bold">
-          {stats?.productName ?? 'Produit'}
-        </h1>
-      </div>
-
-      {stats && (
-        <Card className="p-4 mb-4">
-          <div className="flex items-center justify-between gap-3 mb-2 text-sm">
-            <span className="text-muted-foreground">
-              {stats.total} consommation{stats.total > 1 ? 's' : ''}
-              {stats.unscored > 0 && ` · ${stats.unscored} non scorée${stats.unscored > 1 ? 's' : ''}`}
-            </span>
-            <span className="text-muted-foreground">
-              du {format(parse(stats.firstDate, 'yyyy-MM-dd', new Date()), 'd MMM yyyy', { locale: fr })}
-              {' au '}
-              {format(parse(stats.lastDate, 'yyyy-MM-dd', new Date()), 'd MMM yyyy', { locale: fr })}
-            </span>
-          </div>
-          {scored > 0 ? (
-            <div className="flex items-center gap-3">
-              <div className="flex-1 h-2.5 rounded-full overflow-hidden bg-muted flex">
-                <div className="bg-green-500 h-full" style={{ width: `${stats.greenPct}%` }} />
-                <div className="bg-orange-400 h-full" style={{ width: `${stats.orangePct}%` }} />
-                <div className="bg-red-500 h-full" style={{ width: `${stats.redPct}%` }} />
+    <div className="max-w-3xl">
+      <BackHeader to={pathname.startsWith('/journal/products') ? '/journal/products' : '/journal/history'} title={stats?.productName ?? 'Produit'} />
+      <div className="flex flex-col gap-3 px-4 pb-6 pt-1 md:px-7">
+        {stats && (
+          <section className="flex flex-col gap-2 rounded-[18px] bg-card p-4">
+            <p className="text-sm text-muted-foreground">
+              {stats.total} fois, du {shortDate(stats.firstDate)} au {shortDate(stats.lastDate)}
+            </p>
+            {isScored && (
+              <div className="flex">
+                <ScoreBar stats={stats} />
               </div>
-              <span className="text-xs text-muted-foreground flex-shrink-0">
-                {Math.round(stats.greenPct)}% / {Math.round(stats.orangePct)}% / {Math.round(stats.redPct)}%
-              </span>
-            </div>
-          ) : (
-            <p className="text-xs text-muted-foreground">Aucun repas scoré</p>
-          )}
-        </Card>
-      )}
-
-      {isLoading ? (
-        <div className="text-muted-foreground py-8 text-center">Chargement...</div>
-      ) : history.length === 0 ? (
-        <div className="text-muted-foreground py-8 text-center">
-          Aucune consommation enregistrée pour ce produit
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {history.map((entry) => (
-            <Card key={entry.itemId} className="p-3">
-              <div className="flex items-center gap-3">
+            )}
+            <p className="text-sm">
+              {isScored ? `${Math.round(stats.greenPct)} % vert, ${Math.round(stats.orangePct)} % orange, ${Math.round(stats.redPct)} % rouge` : 'Aucun repas scoré'}
+            </p>
+          </section>
+        )}
+        {history.length > 0 && (
+          <div className="rounded-[18px] bg-card px-4 py-1">
+            {history.map((entry) => (
+              <div key={entry.itemId} className="flex items-start gap-3 border-t border-line py-2.5 first:border-t-0">
                 <span
-                  className={cn(
-                    'w-3 h-3 rounded-full flex-shrink-0',
-                    entry.score ? SCORE_COLORS[entry.score] : 'bg-muted border border-muted-foreground/30'
-                  )}
-                  title={entry.score ? SCORE_LABELS[entry.score] : UNSCORED_LABEL}
+                  role="img"
+                  aria-label={entry.score ? SCORE_LABELS[entry.score] : UNSCORED_LABEL}
+                  className={cn('mt-1.5 h-3 w-3 flex-none rounded-full', entry.score ? SCORE_COLORS[entry.score] : 'border border-input bg-muted')}
                 />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium capitalize">
-                    {format(parse(entry.date, 'yyyy-MM-dd', new Date()), 'EEEE d MMMM yyyy', { locale: fr })}
-                    <span className="text-muted-foreground font-normal">
-                      {' · '}
-                      {slotLabel(entry.slotType, entry.slotName)}
-                    </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium first-letter:uppercase">
+                    {format(parseISO(entry.date), 'EEEE d MMMM yyyy', { locale: fr })}, {slotLabel(entry.slotType, entry.slotName).toLowerCase()}
                   </p>
-                  {entry.note && (
-                    <p className="text-sm text-muted-foreground mt-0.5">{entry.note}</p>
-                  )}
+                  {entry.sourceRecipeTitle && <p className="text-sm text-muted-foreground">{entry.sourceRecipeTitle}</p>}
+                  {entry.note && <p className="text-sm">{entry.note}</p>}
                 </div>
-                {entry.sourceRecipeTitle && (
-                  <Badge variant="outline" className="text-xs font-normal flex-shrink-0">
-                    {entry.sourceRecipeTitle}
-                  </Badge>
-                )}
               </div>
-            </Card>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+        {!isLoading && history.length === 0 && <EmptyState title="Rien de noté pour ce produit" />}
+      </div>
     </div>
   );
 };

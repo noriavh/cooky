@@ -8,10 +8,6 @@ export class RecipeDraft {
     private readonly tagIds: string[] | undefined,
   ) {}
 
-  UnlinkedIngredients(): string[] {
-    return this.ingredients?.UnlinkedNames() ?? [];
-  }
-
   Serialize(): Record<string, unknown> {
     return {
       p_fields: this.ingredients ? { ...this.fields, diet: this.ingredients.Diet() } : this.fields,

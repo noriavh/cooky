@@ -2,8 +2,6 @@ import type { IngredientRow } from "./IngredientRow.ts";
 
 export interface RecipeRow {
   readonly id: string;
-  readonly owner_id: string;
-  readonly family_id: string | null;
   readonly title: string;
   readonly description: string | null;
   readonly recipe_type: string;

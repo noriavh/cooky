@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { IAccount } from "../account/IAccount.ts";
 import { DatabaseFailure } from "../shared/DatabaseFailure.ts";
 import { PagedRows } from "../shared/PagedRows.ts";
 import { QueryRows } from "../shared/QueryRows.ts";
@@ -14,22 +13,18 @@ export class Recipes implements IRecipes {
 
   constructor(
     private readonly client: SupabaseClient,
-    private readonly account: IAccount,
     private readonly origin: string,
   ) {}
 
   async All(): Promise<Recipe[]> {
-    const familyId = await this.account.FamilyId();
     const rows = await new PagedRows<RecipeRow>(
       "Lecture des recettes",
       (from, to) =>
         this.client.from("recipes")
-          .select("*, ingredients (name, shopping_products (name))")
+          .select("*, ingredients (shopping_products (name))")
           .order("title").order("id").range(from, to),
     ).All();
-    return rows.map((row) =>
-      new Recipe(row, row.owner_id === this.account.UserId() || (familyId !== null && row.family_id === familyId), this.origin)
-    );
+    return rows.map((row) => new Recipe(row, this.origin));
   }
 
   async WithId(id: string): Promise<Recipe> {
@@ -39,8 +34,8 @@ export class Recipes implements IRecipes {
         .order("position", { referencedTable: "ingredients" })
         .order("position", { referencedTable: "steps" }),
     ).All();
-    if (rows.length === 0) throw new Error(`Aucune recette accessible avec l'identifiant ${id}`);
-    return new Recipe(rows[0], await this.account.Owns(rows[0].owner_id, rows[0].family_id), this.origin);
+    if (rows.length === 0) throw new Error(`Aucune recette avec l'identifiant ${id}`);
+    return new Recipe(rows[0], this.origin);
   }
 
   Created(draft: RecipeDraft): Promise<Recipe> {
@@ -56,7 +51,7 @@ export class Recipes implements IRecipes {
       "Modification de la photo",
       this.client.from("recipes").update({ image_url: imageUrl }).eq("id", id).select("id"),
     ).All();
-    if (rows.length === 0) throw new Error("Tu n'as pas le droit de modifier cette recette");
+    if (rows.length === 0) throw new Error(`Aucune recette avec l'identifiant ${id}`);
     return this.WithId(id);
   }
 

@@ -8,10 +8,6 @@ export class IngredientLines {
     return new RecipeDiet(this.lines).Value();
   }
 
-  UnlinkedNames(): string[] {
-    return this.lines.filter((line) => !line.IsLinked()).map((line) => line.Name());
-  }
-
   Serialize(): Record<string, unknown>[] {
     return this.lines.map((line) => line.Serialize());
   }

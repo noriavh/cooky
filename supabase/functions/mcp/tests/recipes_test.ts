@@ -9,7 +9,7 @@ import { IngredientLines } from "../recipes/IngredientLines.ts";
 
 const units = new CatalogList("Unité", [new CatalogEntry("u-g", "gramme", "g"), new CatalogEntry("u-cs", "cuillère à soupe", "c.s.")]);
 const product = (id: string, name: string, aisle: string) =>
-  new Product(id, name, "global", new ProductPlacement(`a-${aisle}`, aisle, null, null));
+  new Product(id, name, new ProductPlacement(`a-${aisle}`, aisle, null, null));
 const shelf = new ProductShelf([
   product("p-boeuf", "Bœuf haché", "Viande"),
   product("p-lait", "Lait", "Crèmerie"),
@@ -17,7 +17,7 @@ const shelf = new ProductShelf([
   product("p-oeuf", "Oeuf", "Autres"),
   product("p-carotte", "Carotte", "Fruits et légumes"),
 ]);
-const lines = (...names: string[]) => new IngredientLines(names.map((name) => new IngredientLine({ name }, shelf, units)));
+const lines = (...names: string[]) => new IngredientLines(shelf.Linked(names.map((name) => ({ name }))).map((found) => new IngredientLine({ name: found.Name() }, found, units)));
 
 Deno.test("le régime suit l'ingrédient le moins restrictif", () => {
   assertEquals(lines("Carotte").Diet(), "vegan");
@@ -28,13 +28,12 @@ Deno.test("le régime suit l'ingrédient le moins restrictif", () => {
 });
 
 Deno.test("un ingrédient est relié au produit du même nom, sans tenir compte des accents", () => {
-  assertEquals(new IngredientLine({ name: "BOEUF HACHE", quantity: 500, unit: "g" }, shelf, units).Serialize(), {
-    name: "Bœuf haché",
+  assertEquals(new IngredientLine({ name: "BOEUF HACHE", quantity: 500, unit: "g" }, shelf.Named("BOEUF HACHE")!, units).Serialize(), {
     quantity: 500,
     unit_id: "u-g",
     product_id: "p-boeuf",
   });
-  assertEquals(lines("Carotte", "Topinambour").UnlinkedNames(), ["Topinambour"]);
+  assertThrows(() => lines("Carotte", "Topinambour"), Error, "Topinambour");
 });
 
 Deno.test("une unité inconnue est refusée en donnant les valeurs possibles", () => {
@@ -44,8 +43,4 @@ Deno.test("une unité inconnue est refusée en donnant les valeurs possibles", (
 
 Deno.test("une unité est reconnue par son nom, son abréviation ou l'intitulé proposé", () => {
   for (const name of ["gramme", "g", "gramme (g)"]) assertEquals(units.IdOf(name), "u-g");
-});
-
-Deno.test("un produit inaccessible est refusé", () => {
-  assertThrows(() => new IngredientLine({ name: "Lait", product_id: "autre" }, shelf, units).Serialize(), Error, "Aucun produit accessible");
 });

@@ -29,7 +29,7 @@ export class RecipeSchema {
       name: z.string().trim().min(1).max(200),
       quantity: z.number().min(0).nullable().optional(),
       unit: z.string().nullable().optional().describe("Unité, telle que donnée par list_reference_values"),
-      product_id: z.uuid().nullable().optional().describe("Produit Cooky lié ; sans lui, le produit du même nom est lié s'il existe"),
+      product_id: z.uuid().nullable().optional().describe("Produit Cooky ; sans lui, le nom doit être celui d'un produit existant"),
     })).max(200);
   }
 

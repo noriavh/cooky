@@ -17,10 +17,10 @@ export class ProductMergeTools implements IToolset {
       title: "Repérer les produits en double",
       description:
         "Liste les groupes de produits dont le nom ne diffère que par les accents, les majuscules ou le pluriel. Ce sont des doublons possibles, pas certains : « Pâté » et « Pâtes » sont deux produits différents.",
-      inputSchema: z.object({ scope: z.enum(["tous", "perso", "famille", "global"]).default("tous") }),
+      inputSchema: z.object({}),
       annotations: { readOnlyHint: true, openWorldHint: false },
-    }, async ({ scope }) => {
-      const groups = new ProductDuplicates((await this.products.Shelf()).Matching("", scope)).Groups();
+    }, async () => {
+      const groups = new ProductDuplicates((await this.products.Shelf()).Matching("")).Groups();
       return new JsonAnswer({ total: groups.length, groups: groups.map((group) => group.map((product) => product.Serialize())) }).Result();
     });
 

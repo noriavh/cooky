@@ -25,14 +25,14 @@ const NavigationBlockerDialog = ({
   message = 'Êtes-vous sûr de vouloir quitter l\'édition de la recette ? Vos modifications seront perdues.',
 }: NavigationBlockerDialogProps) => {
   return (
-    <AlertDialog open={isOpen}>
+    <AlertDialog open={isOpen} onOpenChange={(next) => !next && onCancel()}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{message}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={onCancel}>
+          <AlertDialogCancel>
             Continuer l'édition
           </AlertDialogCancel>
           <AlertDialogAction 

@@ -37,7 +37,7 @@ const AddCustomSlotPopover = ({ date, existingSlotNames }: AddCustomSlotPopoverP
           setIsOpen(false);
         },
         onError: () => {
-          toast.error('Erreur lors de la création du créneau');
+          toast.error('Erreur lors de la création du moment');
         },
       }
     );
@@ -52,21 +52,22 @@ const AddCustomSlotPopover = ({ date, existingSlotNames }: AddCustomSlotPopoverP
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm">
-          <Plus className="w-4 h-4 mr-1" />
-          Créneau
+        <Button variant="outline">
+          <Plus />
+          Autre moment
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-64 p-3" align="end">
         <form onSubmit={handleSubmit} className="space-y-2">
           <Input
-            placeholder="Ex: Goûter, Collation..."
+            aria-label="Nom du moment"
+            placeholder="Goûter, collation"
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoFocus
           />
           {isDuplicate && (
-            <p className="text-xs text-destructive">Ce créneau existe déjà pour ce jour</p>
+            <p className="text-xs text-destructive">Ce moment existe déjà pour ce jour</p>
           )}
           {suggestions.length > 0 && (
             <div className="flex flex-wrap gap-1">
@@ -76,7 +77,7 @@ const AddCustomSlotPopover = ({ date, existingSlotNames }: AddCustomSlotPopoverP
                   type="button"
                   variant="secondary"
                   size="sm"
-                  className="h-6 text-xs px-2"
+                  
                   onClick={() => createSlot(suggestion)}
                 >
                   {suggestion}
@@ -86,14 +87,13 @@ const AddCustomSlotPopover = ({ date, existingSlotNames }: AddCustomSlotPopoverP
           )}
           <Button
             type="submit"
-            size="sm"
             className="w-full"
             disabled={!trimmed || isDuplicate || getOrCreateMeal.isPending}
           >
             {getOrCreateMeal.isPending ? (
-              <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+              <Loader2 className="animate-spin" />
             ) : (
-              <Plus className="w-4 h-4 mr-1" />
+              <Plus />
             )}
             Ajouter
           </Button>

@@ -1,4 +1,4 @@
-import { assertEquals } from "@std/assert";
+import { assertEquals, assertThrows } from "@std/assert";
 import { CatalogEntry } from "../catalog/CatalogEntry.ts";
 import { CatalogList } from "../catalog/CatalogList.ts";
 import { Product } from "../products/Product.ts";
@@ -7,7 +7,7 @@ import { ProductShelf } from "../products/ProductShelf.ts";
 import { ShoppingEntry } from "../shopping/ShoppingEntry.ts";
 
 const product = (id: string, name: string, aisle = "Fruits et légumes") =>
-  new Product(id, name, "global", new ProductPlacement(`a-${aisle}`, aisle, null, null));
+  new Product(id, name, new ProductPlacement(`a-${aisle}`, aisle, "u-kg", "kilogramme"));
 const shelf = new ProductShelf([
   product("carotte", "Carotte"),
   product("bananes", "Bananes"),
@@ -18,8 +18,7 @@ const shelf = new ProductShelf([
   product("lasagnes", "Lasagnes"),
   product("creme", "Crème de coco"),
 ]);
-const units = new CatalogList("Unité", []);
-const aisles = new CatalogList("Rayon", [new CatalogEntry("a-autres", "Autres", "")]);
+const units = new CatalogList("Unité", [new CatalogEntry("u-kg", "kilogramme", "kg")]);
 const names = (products: Product[]) => products.map((found) => found.Name());
 
 Deno.test("un produit est reconnu au singulier comme au pluriel", () => {
@@ -35,10 +34,9 @@ Deno.test("le nom exact reste prioritaire", () => {
 });
 
 Deno.test("la recherche accepte le pluriel sans ramener des mots voisins", () => {
-  assertEquals(names(shelf.Matching("carottes", "tous")), ["Carotte"]);
-  assertEquals(names(shelf.Matching("pois", "tous")), ["Pois chiches"]);
-  assertEquals(shelf.Matching("", "tous").length, 8);
-  assertEquals(shelf.Matching("carottes", "perso"), []);
+  assertEquals(names(shelf.Matching("carottes")), ["Carotte"]);
+  assertEquals(names(shelf.Matching("pois")), ["Pois chiches"]);
+  assertEquals(shelf.Matching("").length, 8);
 });
 
 Deno.test("les produits proches partagent un mot porteur de sens", () => {
@@ -46,12 +44,14 @@ Deno.test("les produits proches partagent un mot porteur de sens", () => {
   assertEquals(names(shelf.Similar("sac de congélation")), []);
 });
 
-Deno.test("un article au pluriel prend le produit et son rayon", () => {
-  assertEquals(new ShoppingEntry({ name: "carottes", quantity: 3 }, shelf, units, aisles).Serialize(), {
-    name: "Carotte",
-    product_id: "carotte",
-    quantity: 3,
-    unit_id: null,
-    aisle_id: "a-Fruits et légumes",
-  });
+Deno.test("un article prend l'unité habituelle seulement si une quantité est donnée", () => {
+  const entry = (input: { quantity?: number; unit?: string }) => new ShoppingEntry({ name: "carottes", ...input }, shelf.Named("carottes")!, units).Serialize();
+  assertEquals(entry({ quantity: 3 }), { product_id: "carotte", quantity: 3, unit_id: "u-kg" });
+  assertEquals(entry({}), { product_id: "carotte", quantity: 1, unit_id: null });
+});
+
+Deno.test("un nom sans produit est refusé, avec les produits proches", () => {
+  assertEquals(names(shelf.Linked([{ name: "carottes" }, { name: "x", product_id: "pois" }])), ["Carotte", "Pois chiches"]);
+  assertThrows(() => shelf.Linked([{ name: "Banane" }, { name: "Carottes bio" }, { name: "Topinambour" }]), Error, "« Carottes bio » (proches : Carotte [carotte]). « Topinambour » (aucun produit proche).");
+  assertThrows(() => shelf.Linked([{ name: "Lait", product_id: "autre" }]), Error, "Aucun produit avec l'identifiant autre");
 });

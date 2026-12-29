@@ -1,0 +1,28 @@
+import type { CalendarWeek } from "./CalendarWeek.ts";
+import type { MealRow } from "./MealRow.ts";
+
+export class WeekPlan {
+  constructor(
+    private readonly week: CalendarWeek,
+    private readonly dishes: MealRow[],
+    private readonly lunches: MealRow[],
+  ) {}
+
+  Serialize(): Record<string, unknown> {
+    return {
+      week_start: this.week.Monday(),
+      lunch_for_the_whole_week: this.Meal(this.lunches[0]),
+      days: this.week.Days().map((date) => ({
+        date,
+        weekday: new Date(`${date}T00:00:00Z`).toLocaleDateString("fr-BE", { weekday: "long", timeZone: "UTC" }),
+        dish: this.Meal(this.dishes.find((dish) => dish.date === date)),
+      })),
+    };
+  }
+
+  private Meal(row: MealRow | undefined): Record<string, unknown> | null {
+    if (!row) return null;
+    if (!row.recipes) return row.choice ? { quick_choice: row.choice } : { text: row.custom_text };
+    return { recipe_id: row.recipes.id, title: row.recipes.title, in_shopping_list: row.shopped_at !== null };
+  }
+}

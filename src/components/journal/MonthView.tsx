@@ -10,7 +10,6 @@ import {
   isSameMonth,
 } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { Card } from '@/components/ui/card';
 import { useJournalRange, JournalMeal } from '@/hooks/useFoodJournal';
 import { SCORE_COLORS, compareSlots, slotLabel } from '@/lib/journal';
 import { cn } from '@/lib/utils';
@@ -44,13 +43,13 @@ const MonthView = ({ date, onSelectDay }: MonthViewProps) => {
   }, [gridStartStr, gridEndStr, meals]);
 
   if (isLoading) {
-    return <div className="text-muted-foreground py-8 text-center">Chargement...</div>;
+    return <div className="text-muted-foreground py-8 text-center">Chargement</div>;
   }
 
   const todayStr = format(new Date(), 'yyyy-MM-dd');
 
   return (
-    <Card className="p-2 md:p-4">
+    <div className="rounded-[18px] bg-card p-2 md:p-4">
       <div className="grid grid-cols-7 gap-1 mb-1">
         {WEEK_DAY_HEADERS.map((header) => (
           <p key={header} className="text-center text-xs font-medium text-muted-foreground py-1">
@@ -68,7 +67,7 @@ const MonthView = ({ date, onSelectDay }: MonthViewProps) => {
               type="button"
               onClick={() => onSelectDay(day)}
               className={cn(
-                'min-h-[3.5rem] md:min-h-[4.5rem] rounded-md border p-1 md:p-1.5 text-left transition-colors hover:bg-muted/50',
+                'min-h-[3.5rem] md:min-h-[4.5rem] rounded-[10px] border p-1 md:p-1.5 text-left transition-colors hover:bg-accent',
                 !inMonth && 'opacity-40',
                 isToday && 'border-primary'
               )}
@@ -94,7 +93,7 @@ const MonthView = ({ date, onSelectDay }: MonthViewProps) => {
           );
         })}
       </div>
-    </Card>
+    </div>
   );
 };
 

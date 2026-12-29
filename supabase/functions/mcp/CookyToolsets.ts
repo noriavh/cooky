@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Account } from "./account/Account.ts";
 import { Catalog } from "./catalog/Catalog.ts";
 import { PhotoAlbum } from "./photos/PhotoAlbum.ts";
 import { RemotePhotos } from "./photos/RemotePhotos.ts";
@@ -17,6 +16,8 @@ import { RecipePhotoTools } from "./tools/RecipePhotoTools.ts";
 import { RecipeReadingTools } from "./tools/RecipeReadingTools.ts";
 import { RecipeWritingTools } from "./tools/RecipeWritingTools.ts";
 import { ShoppingTools } from "./tools/ShoppingTools.ts";
+import { WeekTools } from "./tools/WeekTools.ts";
+import { WeekPlans } from "./week/WeekPlans.ts";
 
 export class CookyToolsets {
   constructor(
@@ -27,18 +28,18 @@ export class CookyToolsets {
   ) {}
 
   All(): IToolset[] {
-    const account = new Account(this.client, this.userId);
     const catalog = new Catalog(this.client);
-    const products = new Products(this.client, account);
-    const recipes = new Recipes(this.client, account, this.appUrl);
+    const products = new Products(this.client);
+    const recipes = new Recipes(this.client, this.appUrl);
     return [
       new CatalogTools(catalog),
       new RecipeReadingTools(recipes),
       new RecipeWritingTools(recipes, new RecipeDrafts(catalog, products)),
-      new RecipePhotoTools(recipes, new RemotePhotos(fetch), new PhotoAlbum(this.client, account, this.projectUrl), this.appUrl),
+      new RecipePhotoTools(recipes, new RemotePhotos(fetch), new PhotoAlbum(this.client, this.userId, this.projectUrl), this.appUrl),
       new ProductTools(products, catalog),
       new ProductMergeTools(products, new ProductMerges(this.client)),
-      new ShoppingTools(new ShoppingList(this.client, account), new ShoppingEntries(catalog, products), products),
+      new ShoppingTools(new ShoppingList(this.client), new ShoppingEntries(catalog, products)),
+      new WeekTools(new WeekPlans(this.client)),
     ];
   }
 }

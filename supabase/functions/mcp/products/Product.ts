@@ -6,7 +6,6 @@ export class Product {
   constructor(
     private readonly id: string,
     private readonly name: string,
-    private readonly scope: string,
     private readonly placement: ProductPlacement,
   ) {}
 
@@ -22,12 +21,11 @@ export class Product {
     return this.placement;
   }
 
-  Matches(query: string, scope: string): boolean {
-    if (scope !== "tous" && scope !== this.scope) return false;
+  Matches(query: string): boolean {
     return new NormalizedText(this.name).Includes(query) || new SingularWords(this.name).Includes(query);
   }
 
   Serialize(): Record<string, unknown> {
-    return { id: this.id, name: this.name, scope: this.scope, ...this.placement.Serialize() };
+    return { id: this.id, name: this.name, ...this.placement.Serialize() };
   }
 }

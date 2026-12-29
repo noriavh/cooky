@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { format, addDays, startOfWeek } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { Card } from '@/components/ui/card';
 import { useJournalRange, JournalMeal } from '@/hooks/useFoodJournal';
 import { slotLabel, SCORE_COLORS, compareSlots } from '@/lib/journal';
 import { cn } from '@/lib/utils';
@@ -31,9 +30,9 @@ const DayMeals = ({ meals }: { meals: JournalMeal[] }) => {
         <div key={meal.id} className="flex items-start gap-1.5">
           <ScoreDot meal={meal} />
           <div className="min-w-0">
-            <p className="text-xs font-medium">{slotLabel(meal.slot_type, meal.slot_name)}</p>
+            <p className="text-[13px] font-medium">{slotLabel(meal.slot_type, meal.slot_name)}</p>
             {meal.journal_meal_items.length > 0 && (
-              <p className="text-xs text-muted-foreground line-clamp-2">
+              <p className="text-[13px] text-muted-foreground line-clamp-2">
                 {meal.journal_meal_items
                   .map((item) => item.shopping_products?.name ?? '?')
                   .join(', ')}
@@ -65,7 +64,7 @@ const WeekView = ({ date, onSelectDay }: WeekViewProps) => {
   );
 
   if (isLoading) {
-    return <div className="text-muted-foreground py-8 text-center">Chargement...</div>;
+    return <div className="text-muted-foreground py-8 text-center">Chargement</div>;
   }
 
   const todayStr = format(new Date(), 'yyyy-MM-dd');
@@ -75,9 +74,10 @@ const WeekView = ({ date, onSelectDay }: WeekViewProps) => {
       {weekDays.map(({ date: day, dayMeals }) => {
         const isToday = format(day, 'yyyy-MM-dd') === todayStr;
         return (
-          <Card
+          <button
+            type="button"
             key={day.toISOString()}
-            className="p-3 cursor-pointer hover:bg-muted/50 transition-colors"
+            className="rounded-[14px] bg-card p-3 text-left transition-colors hover:bg-accent"
             onClick={() => onSelectDay(day)}
           >
             <div className="flex md:flex-col md:items-center items-baseline gap-2 md:gap-0 mb-2">
@@ -89,7 +89,7 @@ const WeekView = ({ date, onSelectDay }: WeekViewProps) => {
               </p>
             </div>
             <DayMeals meals={dayMeals} />
-          </Card>
+          </button>
         );
       })}
     </div>

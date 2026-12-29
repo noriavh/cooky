@@ -14,6 +14,12 @@ Règles :
 - Après une session de vérification, supprimer les données de test créées (journal, recettes, produits perso...) mais **conserver le compte**.
 - L'inscription via l'UI exige une confirmation email et le SMTP intégré est vite rate-limité — c'est pour ça qu'on passe par le compte permanent.
 
+## Base locale
+
+Tester en local, jamais sur la vraie base : voir `docs/local.md` (`scripts/local-db.sh start | rebuild | sync | test | stop`). Comptes locaux dans `scripts/local_seed.py`. Le compte de test ci-dessus ne concerne que la vraie base.
+
+Le cahier des charges est dans `docs/cahier-des-charges.md`. Tests : `npm test`, `scripts/local-db.sh test`, et `deno test --allow-env` dans `supabase/functions/mcp`.
+
 ## Notes de dev
 
 - **Node 22 requis** (cf. `.nvmrc`). Le node par défaut du shell est v16 : préfixer avec `export PATH="$HOME/.nvm/versions/node/v22.19.0/bin:$PATH"` pour `npm run lint` / `build`.

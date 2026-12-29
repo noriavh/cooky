@@ -17,7 +17,7 @@ const SCORES: JournalScore[] = ['green', 'orange', 'red'];
 
 const MealScorePicker = ({ value, onChange, disabled }: MealScorePickerProps) => {
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center">
       {SCORES.map((score) => {
         const isSelected = value === score;
         return (
@@ -29,15 +29,12 @@ const MealScorePicker = ({ value, onChange, disabled }: MealScorePickerProps) =>
             aria-label={SCORE_LABELS[score]}
             aria-pressed={isSelected}
             onClick={() => onChange(isSelected ? null : score)}
-            className={cn(
-              'w-5 h-5 rounded-full border-2 transition-all',
-              SCORE_STYLES[score].base,
-              isSelected
-                ? cn(SCORE_STYLES[score].selected, 'scale-110')
-                : 'bg-transparent hover:scale-110',
-              disabled && 'opacity-50 cursor-not-allowed'
-            )}
-          />
+            className="grid h-11 w-9 place-items-center disabled:opacity-50"
+          >
+            <span
+              className={cn('h-6 w-6 rounded-full border-2 transition-transform', SCORE_STYLES[score].base, isSelected && cn(SCORE_STYLES[score].selected, 'scale-110'))}
+            />
+          </button>
         );
       })}
     </div>

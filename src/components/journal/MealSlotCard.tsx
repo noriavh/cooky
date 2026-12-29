@@ -1,19 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { ChefHat, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
+import ProductField from '@/components/products/ProductField';
 import {
   JournalMeal,
   useGetOrCreateJournalMeal,
@@ -24,8 +14,8 @@ import {
 } from '@/hooks/useFoodJournal';
 import { JournalScore, JournalSlotType, slotLabel } from '@/lib/journal';
 import MealScorePicker from './MealScorePicker';
-import AddIngredientRow from './AddIngredientRow';
-import RecipeIngredientsPickDialog, { PickedIngredient } from './RecipeIngredientsPickDialog';
+import RecipeIngredientsPanel from './RecipeIngredientsPanel';
+import type { PickedIngredient } from './IngredientChecklist';
 import { toast } from 'sonner';
 
 interface MealSlotCardProps {
@@ -56,8 +46,12 @@ const MealSlotCard = ({ date, slotType, slotName, meal }: MealSlotCardProps) => 
   };
 
   const handleAddProduct = async (productId: string) => {
-    const target = await ensureMeal();
-    await addItems.mutateAsync({ mealId: target.id, items: [{ productId }] });
+    try {
+      const target = await ensureMeal();
+      await addItems.mutateAsync({ mealId: target.id, items: [{ productId }] });
+    } catch {
+      toast.error("L'ingrédient n'a pas été ajouté");
+    }
   };
 
   const handleAddFromRecipe = async (picked: PickedIngredient[]) => {
@@ -105,108 +99,87 @@ const MealSlotCard = ({ date, slotType, slotName, meal }: MealSlotCardProps) => 
         toast.error('Erreur lors de la suppression');
       },
     });
-    setIsDeleteDialogOpen(false);
   };
 
   const items = meal?.journal_meal_items ?? [];
   const isCustom = slotType === 'custom';
 
   return (
-    <Card className="flex flex-col">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 py-3 px-4">
-        <CardTitle className="text-base font-semibold">
-          {slotLabel(slotType, slotName)}
-        </CardTitle>
-        <div className="flex items-center gap-2">
-          <MealScorePicker
-            value={meal?.score ?? null}
-            onChange={handleScoreChange}
-            disabled={updateMeal.isPending || getOrCreateMeal.isPending}
-          />
+    <section className="flex flex-col gap-2.5 rounded-[18px] bg-card px-3.5 pb-3.5 pt-2 md:px-4 md:pb-4">
+      <div className="flex items-center">
+        <h2 className="min-w-0 flex-1 truncate text-lg">{slotLabel(slotType, slotName)}</h2>
+        {meal && (
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7 text-muted-foreground"
-            title="Ajouter depuis une recette"
-            aria-label="Ajouter depuis une recette"
-            onClick={() => setIsRecipeDialogOpen(true)}
+            className="text-muted-foreground"
+            aria-label={isCustom ? 'Supprimer le créneau' : 'Vider le repas'}
+            onClick={() => setIsDeleteDialogOpen(true)}
           >
-            <Plus className="w-4 h-4" />
+            <Trash2 />
           </Button>
-          {meal && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-muted-foreground hover:text-destructive"
-              title={isCustom ? 'Supprimer le créneau' : 'Vider le repas'}
-              aria-label={isCustom ? 'Supprimer le créneau' : 'Vider le repas'}
-              onClick={() => setIsDeleteDialogOpen(true)}
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3 px-4 pb-4 pt-0 flex-1">
-        {items.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {items.map((item) => (
-              <Badge
-                key={item.id}
-                variant="secondary"
-                className="pl-2 pr-1 py-0.5 gap-1 font-normal"
-                title={item.recipes ? `Recette : ${item.recipes.title}` : undefined}
-              >
-                {item.shopping_products?.name ?? 'Produit inconnu'}
-                <button
-                  type="button"
-                  className="rounded-full hover:bg-muted-foreground/20 p-0.5"
-                  onClick={() => removeItem.mutate(item.id)}
-                  aria-label="Retirer l'ingrédient"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </Badge>
-            ))}
-          </div>
         )}
-
-        <AddIngredientRow onAdd={handleAddProduct} />
-
-        <Textarea
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          onBlur={handleNoteBlur}
-          placeholder="Note (symptômes, remarques...)"
-          rows={1}
-          className="min-h-[2.25rem] text-sm resize-none"
+        <MealScorePicker
+          value={meal?.score ?? null}
+          onChange={handleScoreChange}
+          disabled={updateMeal.isPending || getOrCreateMeal.isPending}
         />
-      </CardContent>
+      </div>
 
-      <RecipeIngredientsPickDialog
-        open={isRecipeDialogOpen}
-        onOpenChange={setIsRecipeDialogOpen}
-        existingProductIds={items.map((i) => i.product_id)}
-        onConfirm={handleAddFromRecipe}
+      {items.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {items.map((item) => (
+            <span
+              key={item.id}
+              title={item.recipes ? `Recette : ${item.recipes.title}` : undefined}
+              className="flex h-[34px] items-center rounded-full bg-secondary pl-3 text-sm font-medium text-deep"
+            >
+              {item.shopping_products?.name ?? 'Produit inconnu'}
+              <button
+                type="button"
+                aria-label={`Retirer ${item.shopping_products?.name ?? "l'ingrédient"}`}
+                onClick={() => removeItem.mutate(item.id, { onError: () => toast.error("L'ingrédient n'a pas été retiré") })}
+                className="grid h-[34px] w-8 place-items-center"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      <ProductField label="Ajouter un ingrédient" onPick={({ product }) => handleAddProduct(product.id)} inputClassName="border-input">
+        <Button variant="secondary" size="icon" aria-label="Ajouter depuis une recette" title="Ajouter depuis une recette" className="flex-none" onClick={() => setIsRecipeDialogOpen(true)}>
+          <ChefHat />
+        </Button>
+      </ProductField>
+
+      <Textarea
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        onBlur={handleNoteBlur}
+        aria-label={`Note, ${slotLabel(slotType, slotName)}`}
+        placeholder="Note (symptômes, remarques)"
+        rows={1}
+        className="min-h-11 resize-none"
       />
 
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {isCustom ? 'Supprimer le créneau ?' : 'Vider le repas ?'}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Les ingrédients, le score et la note de ce repas seront supprimés.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete}>Supprimer</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </Card>
+      <RecipeIngredientsPanel
+        open={isRecipeDialogOpen}
+        onClose={() => setIsRecipeDialogOpen(false)}
+        presentProductIds={items.map((item) => item.product_id)}
+        isSaving={addItems.isPending}
+        onConfirm={handleAddFromRecipe}
+      />
+      <ConfirmDialog
+        open={isDeleteDialogOpen}
+        onClose={() => setIsDeleteDialogOpen(false)}
+        onConfirm={handleDelete}
+        title={isCustom ? 'Supprimer le créneau ?' : 'Vider le repas ?'}
+        message="Les ingrédients, le score et la note de ce repas seront supprimés."
+        action={isCustom ? 'Supprimer' : 'Vider'}
+      />
+    </section>
   );
 };
 

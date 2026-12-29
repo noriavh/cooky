@@ -11,7 +11,7 @@ export class ProductFields {
     const { name, aisle, default_unit } = this.input;
     return {
       ...(name === undefined ? {} : { name }),
-      ...(aisle === undefined ? {} : { aisle_id: aisle && (await this.catalog.Aisles()).IdOf(aisle) }),
+      ...(aisle === undefined ? {} : { aisle_id: (await this.catalog.Aisles()).IdOf(aisle) }),
       ...(default_unit === undefined ? {} : { unit_id: default_unit && (await this.catalog.Units()).IdOf(default_unit) }),
     };
   }

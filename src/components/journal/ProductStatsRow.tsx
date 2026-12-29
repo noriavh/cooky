@@ -1,49 +1,30 @@
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { ProductStats } from '@/hooks/useJournalHistory';
+import type { ProductStats } from '@/hooks/useJournalHistory';
 
-interface ProductStatsRowProps {
-  stats: ProductStats;
-  onClick: () => void;
-}
+export const ScoreBar = ({ stats }: { stats: ProductStats }) => (
+  <div className="flex h-2 flex-1 overflow-hidden rounded-full bg-muted">
+    <div className="h-full bg-green-500" style={{ width: `${stats.greenPct}%` }} />
+    <div className="h-full bg-orange-400" style={{ width: `${stats.orangePct}%` }} />
+    <div className="h-full bg-red-500" style={{ width: `${stats.redPct}%` }} />
+  </div>
+);
 
-const ProductStatsRow = ({ stats, onClick }: ProductStatsRowProps) => {
-  const scored = stats.green + stats.orange + stats.red;
-
+const ProductStatsRow = ({ stats, onClick }: { stats: ProductStats; onClick: () => void }) => {
+  const isScored = stats.green + stats.orange + stats.red > 0;
   return (
-    <Card
-      className="p-3 cursor-pointer hover:bg-muted/50 transition-colors"
-      onClick={onClick}
-    >
-      <div className="flex items-center justify-between gap-3 mb-2">
-        <p className="font-medium truncate">{stats.productName}</p>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {stats.unscored > 0 && (
-            <Badge variant="outline" className="text-xs font-normal">
-              non scoré : {stats.unscored}
-            </Badge>
-          )}
-          <span className="text-sm text-muted-foreground">
-            {stats.total} conso{stats.total > 1 ? 's' : ''}
-          </span>
-        </div>
-      </div>
-
-      {scored > 0 ? (
-        <div className="flex items-center gap-3">
-          <div className="flex-1 h-2 rounded-full overflow-hidden bg-muted flex">
-            <div className="bg-green-500 h-full" style={{ width: `${stats.greenPct}%` }} />
-            <div className="bg-orange-400 h-full" style={{ width: `${stats.orangePct}%` }} />
-            <div className="bg-red-500 h-full" style={{ width: `${stats.redPct}%` }} />
-          </div>
-          <span className="text-xs text-muted-foreground w-24 text-right flex-shrink-0">
-            {Math.round(stats.redPct)}% rouge
-          </span>
-        </div>
-      ) : (
-        <p className="text-xs text-muted-foreground">Aucun repas scoré</p>
+    <button type="button" onClick={onClick} className="flex w-full flex-col gap-2 border-t border-line px-1 py-2.5 text-left first:border-t-0 hover:bg-accent">
+      <span className="flex w-full items-baseline justify-between gap-3">
+        <span className="truncate font-semibold">{stats.productName}</span>
+        <span className="flex-none text-[13.5px] text-muted-foreground">
+          {stats.total} fois{stats.unscored > 0 && `, ${stats.unscored} sans score`}
+        </span>
+      </span>
+      {isScored && (
+        <span className="flex w-full items-center gap-3">
+          <ScoreBar stats={stats} />
+          <span className="w-[72px] flex-none text-right text-[13px] text-muted-foreground">{Math.round(stats.redPct)} % rouge</span>
+        </span>
       )}
-    </Card>
+    </button>
   );
 };
 

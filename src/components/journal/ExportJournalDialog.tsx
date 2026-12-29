@@ -15,7 +15,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchJournalExportEntries } from '@/hooks/useJournalHistory';
-import { exportJournalToXlsx } from '@/lib/journalExport';
 import { toast } from 'sonner';
 
 interface ExportJournalDialogProps {
@@ -37,9 +36,9 @@ const DatePickerField = ({ label, value, onChange }: DatePickerFieldProps) => {
       <Label className="text-xs text-muted-foreground">{label}</Label>
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
-          <Button variant="outline" size="sm" className="w-full justify-start font-normal">
-            <CalendarDays className="w-4 h-4 mr-2" />
-            {value ? format(value, 'd MMM yyyy', { locale: fr }) : 'Choisir...'}
+          <Button variant="outline" className="w-full justify-start font-normal">
+            <CalendarDays />
+            {value ? format(value, 'd MMM yyyy', { locale: fr }) : 'Choisir'}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
@@ -83,6 +82,7 @@ const ExportJournalDialog = ({ open, onOpenChange }: ExportJournalDialogProps) =
       }
 
       const suffix = from && to ? `${from}-${to}` : 'complet';
+      const { exportJournalToXlsx } = await import('@/lib/journalExport');
       await exportJournalToXlsx(entries, `journal-alimentaire-${suffix}.xlsx`);
       toast.success('Export téléchargé');
       onOpenChange(false);
@@ -120,9 +120,9 @@ const ExportJournalDialog = ({ open, onOpenChange }: ExportJournalDialogProps) =
 
         <Button onClick={handleExport} disabled={isExporting || isRangeInvalid}>
           {isExporting ? (
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            <Loader2 className="animate-spin" />
           ) : (
-            <Download className="w-4 h-4 mr-2" />
+            <Download />
           )}
           Exporter en Excel
         </Button>

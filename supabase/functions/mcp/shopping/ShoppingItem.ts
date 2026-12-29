@@ -7,21 +7,17 @@ export class ShoppingItem {
     return !this.row.checked;
   }
 
-  IsLinked(): boolean {
-    return this.row.product_id !== null;
-  }
-
-  Name(): string {
-    return this.row.name;
+  IsAmong(productIds: unknown[]): boolean {
+    return productIds.includes(this.row.product_id);
   }
 
   Serialize(): Record<string, unknown> {
     return {
       id: this.row.id,
-      name: this.row.name,
+      name: this.row.shopping_products.name,
       quantity: this.row.quantity,
       unit: this.row.units?.name ?? null,
-      aisle: this.row.aisles?.name ?? null,
+      aisle: this.row.shopping_products.aisles.name,
       checked: this.row.checked,
       product_id: this.row.product_id,
     };

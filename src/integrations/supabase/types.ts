@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.1"
-  }
   public: {
     Tables: {
       aisles: {
@@ -35,76 +30,33 @@ export type Database = {
         }
         Relationships: []
       }
-      cookiers: {
-        Row: {
-          cookier_id: string
-          cookier_shares_recipes: boolean
-          created_at: string
-          id: string
-          status: string
-          user_id: string
-          user_shares_recipes: boolean
-        }
-        Insert: {
-          cookier_id: string
-          cookier_shares_recipes?: boolean
-          created_at?: string
-          id?: string
-          status?: string
-          user_id: string
-          user_shares_recipes?: boolean
-        }
-        Update: {
-          cookier_id?: string
-          cookier_shares_recipes?: boolean
-          created_at?: string
-          id?: string
-          status?: string
-          user_id?: string
-          user_shares_recipes?: boolean
-        }
-        Relationships: []
-      }
       essential_products: {
         Row: {
           created_at: string
-          family_id: string | null
           id: string
           product_id: string
           quantity: number | null
           unit_id: string | null
-          user_id: string
         }
         Insert: {
           created_at?: string
-          family_id?: string | null
           id?: string
           product_id: string
           quantity?: number | null
           unit_id?: string | null
-          user_id: string
         }
         Update: {
           created_at?: string
-          family_id?: string | null
           id?: string
           product_id?: string
           quantity?: number | null
           unit_id?: string | null
-          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "essential_products_family_id_fkey"
-            columns: ["family_id"]
-            isOneToOne: false
-            referencedRelation: "families"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "essential_products_product_id_fkey"
             columns: ["product_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "shopping_products"
             referencedColumns: ["id"]
           },
@@ -117,112 +69,27 @@ export type Database = {
           },
         ]
       }
-      families: {
-        Row: {
-          created_at: string
-          created_by: string
-          id: string
-          name: string
-        }
-        Insert: {
-          created_at?: string
-          created_by: string
-          id?: string
-          name: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string
-          id?: string
-          name?: string
-        }
-        Relationships: []
-      }
-      family_invitations: {
-        Row: {
-          created_at: string
-          family_id: string
-          id: string
-          invited_by: string
-          invited_user_id: string
-        }
-        Insert: {
-          created_at?: string
-          family_id: string
-          id?: string
-          invited_by: string
-          invited_user_id: string
-        }
-        Update: {
-          created_at?: string
-          family_id?: string
-          id?: string
-          invited_by?: string
-          invited_user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "family_invitations_family_id_fkey"
-            columns: ["family_id"]
-            isOneToOne: false
-            referencedRelation: "families"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      family_members: {
-        Row: {
-          family_id: string
-          id: string
-          joined_at: string
-          user_id: string
-        }
-        Insert: {
-          family_id: string
-          id?: string
-          joined_at?: string
-          user_id: string
-        }
-        Update: {
-          family_id?: string
-          id?: string
-          joined_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "family_members_family_id_fkey"
-            columns: ["family_id"]
-            isOneToOne: false
-            referencedRelation: "families"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       ingredients: {
         Row: {
           id: string
-          name: string
           position: number
-          product_id: string | null
+          product_id: string
           quantity: number | null
           recipe_id: string
           unit_id: string | null
         }
         Insert: {
           id?: string
-          name: string
           position?: number
-          product_id?: string | null
+          product_id: string
           quantity?: number | null
           recipe_id: string
           unit_id?: string | null
         }
         Update: {
           id?: string
-          name?: string
           position?: number
-          product_id?: string | null
+          product_id?: string
           quantity?: number | null
           recipe_id?: string
           unit_id?: string | null
@@ -333,128 +200,6 @@ export type Database = {
         }
         Relationships: []
       }
-      list_shares: {
-        Row: {
-          created_at: string
-          id: string
-          list_id: string
-          permission: string
-          shared_by: string
-          shared_with: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          list_id: string
-          permission?: string
-          shared_by: string
-          shared_with: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          list_id?: string
-          permission?: string
-          shared_by?: string
-          shared_with?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "list_shares_list_id_fkey"
-            columns: ["list_id"]
-            isOneToOne: false
-            referencedRelation: "recipe_lists"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      meal_plans: {
-        Row: {
-          created_at: string
-          custom_text: string | null
-          date: string
-          family_id: string | null
-          id: string
-          meal_type: string
-          recipe_id: string | null
-          servings: number
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          custom_text?: string | null
-          date: string
-          family_id?: string | null
-          id?: string
-          meal_type: string
-          recipe_id?: string | null
-          servings?: number
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          custom_text?: string | null
-          date?: string
-          family_id?: string | null
-          id?: string
-          meal_type?: string
-          recipe_id?: string | null
-          servings?: number
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "meal_plans_family_id_fkey"
-            columns: ["family_id"]
-            isOneToOne: false
-            referencedRelation: "families"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "meal_plans_recipe_id_fkey"
-            columns: ["recipe_id"]
-            isOneToOne: false
-            referencedRelation: "recipes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      notifications: {
-        Row: {
-          created_at: string
-          data: Json | null
-          id: string
-          message: string | null
-          read: boolean
-          title: string
-          type: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          data?: Json | null
-          id?: string
-          message?: string | null
-          read?: boolean
-          title: string
-          type: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          data?: Json | null
-          id?: string
-          message?: string | null
-          read?: boolean
-          title?: string
-          type?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       origins: {
         Row: {
           emoji: string | null
@@ -473,43 +218,70 @@ export type Database = {
         }
         Relationships: []
       }
-      product_global_requests: {
+      planned_dishes: {
         Row: {
-          created_at: string
-          id: string
-          processed_at: string | null
-          processed_by: string | null
-          product_id: string
-          requested_by: string
-          status: string
+          choice: string | null
+          custom_text: string | null
+          date: string
+          recipe_id: string | null
+          shopped_at: string | null
         }
         Insert: {
-          created_at?: string
-          id?: string
-          processed_at?: string | null
-          processed_by?: string | null
-          product_id: string
-          requested_by: string
-          status?: string
+          choice?: string | null
+          custom_text?: string | null
+          date: string
+          recipe_id?: string | null
+          shopped_at?: string | null
         }
         Update: {
-          created_at?: string
-          id?: string
-          processed_at?: string | null
-          processed_by?: string | null
-          product_id?: string
-          requested_by?: string
-          status?: string
+          choice?: string | null
+          custom_text?: string | null
+          date?: string
+          recipe_id?: string | null
+          shopped_at?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "product_global_requests_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: true
-            referencedRelation: "shopping_products"
+            foreignKeyName: "planned_dishes_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
             referencedColumns: ["id"]
           },
         ]
+      }
+      product_merges: {
+        Row: {
+          backup: Json | null
+          created_at: string
+          id: string
+          impact: Json
+          merged_at: string | null
+          requested_by: string
+          source_id: string
+          target_id: string
+        }
+        Insert: {
+          backup?: Json | null
+          created_at?: string
+          id?: string
+          impact: Json
+          merged_at?: string | null
+          requested_by: string
+          source_id: string
+          target_id: string
+        }
+        Update: {
+          backup?: Json | null
+          created_at?: string
+          id?: string
+          impact?: Json
+          merged_at?: string | null
+          requested_by?: string
+          source_id?: string
+          target_id?: string
+        }
+        Relationships: []
       }
       product_seasons: {
         Row: {
@@ -546,9 +318,6 @@ export type Database = {
           created_at: string
           diet: Database["public"]["Enums"]["diet_type"] | null
           id: string
-          show_evening_meals: boolean
-          show_morning_meals: boolean
-          show_noon_meals: boolean
           updated_at: string
           username: string | null
         }
@@ -557,9 +326,6 @@ export type Database = {
           created_at?: string
           diet?: Database["public"]["Enums"]["diet_type"] | null
           id: string
-          show_evening_meals?: boolean
-          show_morning_meals?: boolean
-          show_noon_meals?: boolean
           updated_at?: string
           username?: string | null
         }
@@ -568,145 +334,10 @@ export type Database = {
           created_at?: string
           diet?: Database["public"]["Enums"]["diet_type"] | null
           id?: string
-          show_evening_meals?: boolean
-          show_morning_meals?: boolean
-          show_noon_meals?: boolean
           updated_at?: string
           username?: string | null
         }
         Relationships: []
-      }
-      recipe_favorites: {
-        Row: {
-          created_at: string
-          id: string
-          recipe_id: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          recipe_id: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          recipe_id?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "recipe_favorites_recipe_id_fkey"
-            columns: ["recipe_id"]
-            isOneToOne: false
-            referencedRelation: "recipes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      recipe_list_items: {
-        Row: {
-          added_at: string
-          list_id: string
-          recipe_id: string
-        }
-        Insert: {
-          added_at?: string
-          list_id: string
-          recipe_id: string
-        }
-        Update: {
-          added_at?: string
-          list_id?: string
-          recipe_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "recipe_list_items_list_id_fkey"
-            columns: ["list_id"]
-            isOneToOne: false
-            referencedRelation: "recipe_lists"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "recipe_list_items_recipe_id_fkey"
-            columns: ["recipe_id"]
-            isOneToOne: false
-            referencedRelation: "recipes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      recipe_lists: {
-        Row: {
-          created_at: string
-          family_id: string | null
-          id: string
-          name: string
-          owner_id: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          family_id?: string | null
-          id?: string
-          name: string
-          owner_id: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          family_id?: string | null
-          id?: string
-          name?: string
-          owner_id?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "recipe_lists_family_id_fkey"
-            columns: ["family_id"]
-            isOneToOne: false
-            referencedRelation: "families"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      recipe_shares: {
-        Row: {
-          created_at: string
-          id: string
-          permission: string
-          recipe_id: string
-          shared_by: string
-          shared_with: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          permission?: string
-          recipe_id: string
-          shared_by: string
-          shared_with: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          permission?: string
-          recipe_id?: string
-          shared_by?: string
-          shared_with?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "recipe_shares_recipe_id_fkey"
-            columns: ["recipe_id"]
-            isOneToOne: false
-            referencedRelation: "recipes"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       recipe_tags: {
         Row: {
@@ -741,16 +372,14 @@ export type Database = {
       recipes: {
         Row: {
           cook_time: number | null
-          copied_from_id: string | null
           created_at: string
+          created_by: string | null
           description: string | null
           diet: Database["public"]["Enums"]["diet_type"] | null
           difficulty: Database["public"]["Enums"]["difficulty_level"] | null
-          family_id: string | null
           id: string
           image_url: string | null
           origin_id: string | null
-          owner_id: string
           prep_time: number | null
           price_level: Database["public"]["Enums"]["price_level"] | null
           recipe_type: Database["public"]["Enums"]["recipe_type"]
@@ -758,20 +387,17 @@ export type Database = {
           source_url: string | null
           title: string
           updated_at: string
-          view_count: number | null
         }
         Insert: {
           cook_time?: number | null
-          copied_from_id?: string | null
           created_at?: string
+          created_by?: string | null
           description?: string | null
           diet?: Database["public"]["Enums"]["diet_type"] | null
           difficulty?: Database["public"]["Enums"]["difficulty_level"] | null
-          family_id?: string | null
           id?: string
           image_url?: string | null
           origin_id?: string | null
-          owner_id: string
           prep_time?: number | null
           price_level?: Database["public"]["Enums"]["price_level"] | null
           recipe_type?: Database["public"]["Enums"]["recipe_type"]
@@ -779,20 +405,17 @@ export type Database = {
           source_url?: string | null
           title: string
           updated_at?: string
-          view_count?: number | null
         }
         Update: {
           cook_time?: number | null
-          copied_from_id?: string | null
           created_at?: string
+          created_by?: string | null
           description?: string | null
           diet?: Database["public"]["Enums"]["diet_type"] | null
           difficulty?: Database["public"]["Enums"]["difficulty_level"] | null
-          family_id?: string | null
           id?: string
           image_url?: string | null
           origin_id?: string | null
-          owner_id?: string
           prep_time?: number | null
           price_level?: Database["public"]["Enums"]["price_level"] | null
           recipe_type?: Database["public"]["Enums"]["recipe_type"]
@@ -800,23 +423,8 @@ export type Database = {
           source_url?: string | null
           title?: string
           updated_at?: string
-          view_count?: number | null
         }
         Relationships: [
-          {
-            foreignKeyName: "recipes_copied_from_id_fkey"
-            columns: ["copied_from_id"]
-            isOneToOne: false
-            referencedRelation: "recipes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "recipes_family_id_fkey"
-            columns: ["family_id"]
-            isOneToOne: false
-            referencedRelation: "families"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "recipes_origin_id_fkey"
             columns: ["origin_id"]
@@ -828,59 +436,33 @@ export type Database = {
       }
       shopping_list_items: {
         Row: {
-          aisle_id: string | null
           checked: boolean
           created_at: string
-          family_id: string | null
           id: string
-          name: string
-          product_id: string | null
+          product_id: string
           quantity: number | null
           unit_id: string | null
           updated_at: string
-          user_id: string
         }
         Insert: {
-          aisle_id?: string | null
           checked?: boolean
           created_at?: string
-          family_id?: string | null
           id?: string
-          name: string
-          product_id?: string | null
+          product_id: string
           quantity?: number | null
           unit_id?: string | null
           updated_at?: string
-          user_id: string
         }
         Update: {
-          aisle_id?: string | null
           checked?: boolean
           created_at?: string
-          family_id?: string | null
           id?: string
-          name?: string
-          product_id?: string | null
+          product_id?: string
           quantity?: number | null
           unit_id?: string | null
           updated_at?: string
-          user_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "shopping_list_items_aisle_id_fkey"
-            columns: ["aisle_id"]
-            isOneToOne: false
-            referencedRelation: "aisles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "shopping_list_items_family_id_fkey"
-            columns: ["family_id"]
-            isOneToOne: false
-            referencedRelation: "families"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "shopping_list_items_product_id_fkey"
             columns: ["product_id"]
@@ -899,34 +481,28 @@ export type Database = {
       }
       shopping_products: {
         Row: {
-          aisle_id: string | null
+          aisle_id: string
           created_at: string
-          family_id: string | null
           id: string
           name: string
           unit_id: string | null
           updated_at: string
-          user_id: string | null
         }
         Insert: {
-          aisle_id?: string | null
+          aisle_id: string
           created_at?: string
-          family_id?: string | null
           id?: string
           name: string
           unit_id?: string | null
           updated_at?: string
-          user_id?: string | null
         }
         Update: {
-          aisle_id?: string | null
+          aisle_id?: string
           created_at?: string
-          family_id?: string | null
           id?: string
           name?: string
           unit_id?: string | null
           updated_at?: string
-          user_id?: string | null
         }
         Relationships: [
           {
@@ -934,13 +510,6 @@ export type Database = {
             columns: ["aisle_id"]
             isOneToOne: false
             referencedRelation: "aisles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "shopping_products_family_id_fkey"
-            columns: ["family_id"]
-            isOneToOne: false
-            referencedRelation: "families"
             referencedColumns: ["id"]
           },
           {
@@ -983,83 +552,18 @@ export type Database = {
       }
       tags: {
         Row: {
-          created_by: string | null
-          family_id: string | null
           id: string
           name: string
         }
         Insert: {
-          created_by?: string | null
-          family_id?: string | null
           id?: string
           name: string
         }
         Update: {
-          created_by?: string | null
-          family_id?: string | null
           id?: string
           name?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "tags_family_id_fkey"
-            columns: ["family_id"]
-            isOneToOne: false
-            referencedRelation: "families"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      typical_week_meals: {
-        Row: {
-          created_at: string
-          day_of_week: number
-          family_id: string | null
-          id: string
-          meal_type: string
-          recipe_id: string
-          servings: number
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          day_of_week: number
-          family_id?: string | null
-          id?: string
-          meal_type: string
-          recipe_id: string
-          servings?: number
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          day_of_week?: number
-          family_id?: string | null
-          id?: string
-          meal_type?: string
-          recipe_id?: string
-          servings?: number
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "typical_week_meals_family_id_fkey"
-            columns: ["family_id"]
-            isOneToOne: false
-            referencedRelation: "families"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "typical_week_meals_recipe_id_fkey"
-            columns: ["recipe_id"]
-            isOneToOne: false
-            referencedRelation: "recipes"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       units: {
         Row: {
@@ -1079,95 +583,77 @@ export type Database = {
         }
         Relationships: []
       }
-      user_aisle_orders: {
+      weekly_lunches: {
         Row: {
-          aisle_id: string
-          created_at: string
-          family_id: string | null
-          id: string
-          position: number
-          updated_at: string
-          user_id: string
+          custom_text: string | null
+          recipe_id: string | null
+          shopped_at: string | null
+          week_start: string
         }
         Insert: {
-          aisle_id: string
-          created_at?: string
-          family_id?: string | null
-          id?: string
-          position?: number
-          updated_at?: string
-          user_id: string
+          custom_text?: string | null
+          recipe_id?: string | null
+          shopped_at?: string | null
+          week_start: string
         }
         Update: {
-          aisle_id?: string
-          created_at?: string
-          family_id?: string | null
-          id?: string
-          position?: number
-          updated_at?: string
-          user_id?: string
+          custom_text?: string | null
+          recipe_id?: string | null
+          shopped_at?: string | null
+          week_start?: string
         }
         Relationships: [
           {
-            foreignKeyName: "user_aisle_orders_aisle_id_fkey"
-            columns: ["aisle_id"]
+            foreignKeyName: "weekly_lunches_recipe_id_fkey"
+            columns: ["recipe_id"]
             isOneToOne: false
-            referencedRelation: "aisles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "user_aisle_orders_family_id_fkey"
-            columns: ["family_id"]
-            isOneToOne: false
-            referencedRelation: "families"
+            referencedRelation: "recipes"
             referencedColumns: ["id"]
           },
         ]
-      }
-      user_roles: {
-        Row: {
-          created_at: string
-          id: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          role?: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          role?: Database["public"]["Enums"]["app_role"]
-          user_id?: string
-        }
-        Relationships: []
       }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      get_user_family_id: { Args: { _user_id: string }; Returns: string }
-      has_role: {
+      add_shopping_items: { Args: { p_items: Json }; Returns: number }
+      is_connected_app: { Args: never; Returns: boolean }
+      is_member: { Args: never; Returns: boolean }
+      merge_products: {
+        Args: { p_deleted_name: string; p_merge_id: string }
+        Returns: Json
+      }
+      preview_product_merge: {
+        Args: { p_source_id: string; p_target_id: string }
+        Returns: Json
+      }
+      product_merge_impact: {
+        Args: { p_source_id: string; p_target_id: string }
+        Returns: Json
+      }
+      product_merge_side: {
         Args: {
-          _role: Database["public"]["Enums"]["app_role"]
-          _user_id: string
+          p_product: Database["public"]["Tables"]["shopping_products"]["Row"]
         }
-        Returns: boolean
+        Returns: Json
       }
-      is_admin: { Args: { _user_id: string }; Returns: boolean }
-      is_family_member: {
-        Args: { _family_id: string; _user_id: string }
-        Returns: boolean
+      save_aisle_order: { Args: { p_aisle_ids: string[] }; Returns: undefined }
+      save_recipe: {
+        Args: {
+          p_fields: Json
+          p_ingredients?: Json
+          p_recipe_id: string
+          p_steps?: Json
+          p_tag_ids?: string[]
+        }
+        Returns: string
       }
+      shop_week: { Args: { p_days: Json; p_lunch?: Json }; Returns: number }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
-      app_role: "admin" | "user"
       diet_type: "none" | "pescetarian" | "vegetarian" | "vegan"
       difficulty_level: "facile" | "moyen" | "difficile"
       price_level: "1" | "2" | "3"
@@ -1307,7 +793,6 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "user"],
       diet_type: ["none", "pescetarian", "vegetarian", "vegan"],
       difficulty_level: ["facile", "moyen", "difficile"],
       price_level: ["1", "2", "3"],
@@ -1324,3 +809,4 @@ export const Constants = {
     },
   },
 } as const
+

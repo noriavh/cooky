@@ -3,7 +3,6 @@ import { z } from "zod";
 import type { IPhotoAlbum } from "../photos/IPhotoAlbum.ts";
 import type { IRemotePhotos } from "../photos/IRemotePhotos.ts";
 import type { IRecipes } from "../recipes/IRecipes.ts";
-import type { Recipe } from "../recipes/Recipe.ts";
 import { RecipeAddress } from "../recipes/RecipeAddress.ts";
 import type { IToolset } from "./IToolset.ts";
 import { JsonAnswer } from "./JsonAnswer.ts";
@@ -24,7 +23,7 @@ export class RecipePhotoTools implements IToolset {
       inputSchema: z.object({ recipe_id: z.uuid(), image_url: z.url({ protocol: /^https$/ }) }),
       annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     }, async ({ recipe_id, image_url }) => {
-      await this.EditableRecipe(recipe_id);
+      await this.recipes.WithId(recipe_id);
       const address = await this.album.AddressOf(await this.remotePhotos.At(image_url));
       return new JsonAnswer((await this.recipes.Illustrated(recipe_id, address)).Summary()).Result();
     });
@@ -36,14 +35,8 @@ export class RecipePhotoTools implements IToolset {
       inputSchema: z.object({ recipe_id: z.uuid() }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     }, async ({ recipe_id }) => {
-      const recipe = await this.EditableRecipe(recipe_id);
+      const recipe = await this.recipes.WithId(recipe_id);
       return new JsonAnswer({ upload_page: new RecipeAddress(this.origin, recipe.Id()).PhotoPage() }).Result();
     });
-  }
-
-  private async EditableRecipe(id: string): Promise<Recipe> {
-    const recipe = await this.recipes.WithId(id);
-    if (!recipe.IsEditable()) throw new Error("Cette recette appartient à un autre Cookier : sa photo ne peut pas être modifiée");
-    return recipe;
   }
 }

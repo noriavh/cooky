@@ -7,16 +7,11 @@ import type { RecipeRow } from "./RecipeRow.ts";
 export class Recipe {
   constructor(
     private readonly row: RecipeRow,
-    private readonly editable: boolean,
     private readonly origin: string,
   ) {}
 
   Id(): string {
     return this.row.id;
-  }
-
-  IsEditable(): boolean {
-    return this.editable;
   }
 
   Matches(query: string, type: string | undefined): boolean {
@@ -35,7 +30,6 @@ export class Recipe {
       prep_time: this.row.prep_time,
       cook_time: this.row.cook_time,
       has_photo: Boolean(this.row.image_url),
-      editable: this.editable,
       url: new RecipeAddress(this.origin, this.row.id).Page(),
     };
   }
@@ -58,7 +52,7 @@ export class Recipe {
 
   private Ingredient(row: IngredientRow): Record<string, unknown> {
     return {
-      name: row.shopping_products?.name ?? row.name,
+      name: row.shopping_products.name,
       quantity: row.quantity,
       unit: row.units?.name ?? null,
       product_id: row.product_id,
@@ -66,6 +60,6 @@ export class Recipe {
   }
 
   private IngredientNames(): string[] {
-    return this.row.ingredients.map((ingredient) => ingredient.shopping_products?.name ?? ingredient.name);
+    return this.row.ingredients.map((ingredient) => ingredient.shopping_products.name);
   }
 }

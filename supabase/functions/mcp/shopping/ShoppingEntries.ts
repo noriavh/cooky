@@ -12,16 +12,16 @@ export class ShoppingEntries implements IShoppingEntries {
   ) {}
 
   async Entries(inputs: ShoppingItemInput[]): Promise<Record<string, unknown>[]> {
-    const [shelf, units, aisles] = await Promise.all([this.products.Shelf(), this.catalog.Units(), this.catalog.Aisles()]);
-    return inputs.map((input) => new ShoppingEntry(input, shelf, units, aisles).Serialize());
+    const [shelf, units] = await Promise.all([this.products.Shelf(), this.catalog.Units()]);
+    const products = shelf.Linked(inputs);
+    return inputs.map((input, index) => new ShoppingEntry(input, products[index], units).Serialize());
   }
 
   async Changes(change: ShoppingItemChange): Promise<Record<string, unknown>> {
-    const { unit, aisle, ...fields } = change;
+    const { unit, ...fields } = change;
     return {
       ...fields,
       ...(unit === undefined ? {} : { unit_id: unit && (await this.catalog.Units()).IdOf(unit) }),
-      ...(aisle === undefined ? {} : { aisle_id: (await this.catalog.Aisles()).IdOf(aisle) }),
     };
   }
 }

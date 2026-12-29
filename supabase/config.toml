@@ -2,6 +2,7 @@ project_id = "leepmopiexgvrkjdrtnw"
 
 [auth]
 site_url = "https://cooky.noria-vh.com"
+enable_signup = false
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
@@ -14,27 +15,6 @@ allow_dynamic_registration = true
 [auth.sessions]
 timebox = 5184000
 inactivity_timeout = 5184000
-
-[functions.search-user]
-verify_jwt = false
-
-[functions.import-recipe]
-verify_jwt = false
-
-[functions.admin-auth]
-verify_jwt = false
-
-[functions.admin-data]
-verify_jwt = false
-
-[functions.import-recipe-pdf]
-verify_jwt = false
-
-[functions.import-recipe-image]
-verify_jwt = false
-
-[functions.elevenlabs-scribe-token]
-verify_jwt = false
 
 [functions.mcp]
 verify_jwt = false
