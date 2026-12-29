@@ -127,7 +127,9 @@ const RecipeEditor = ({ recipe }: { recipe: Recipe | null }) => {
   const isBase = form.type === 'base';
   const isUsed = recipes.some((other) => other.recipe_bases.some((link) => link.base.id === recipe?.id));
   const canHaveBases = !isBase && !isUsed;
-  const given = new RecipeYield({ yield_quantity: isBase ? form.yieldQuantity : null, yield_unit: (isBase && form.yieldUnit.trim()) || null, servings: form.servings });
+  const yieldUnit = form.yieldUnit.trim() || null;
+  const yieldQuantity = isBase || yieldUnit ? form.yieldQuantity : null;
+  const given = new RecipeYield({ yield_quantity: yieldQuantity, yield_unit: yieldUnit, servings: form.servings });
 
   const change = (part: Partial<FormState>) => {
     setForm((current) => ({ ...current, ...part }));
@@ -159,8 +161,8 @@ const RecipeEditor = ({ recipe }: { recipe: Recipe | null }) => {
           origin_id: form.originId || null,
           source_url: form.source.trim() || null,
           diet: new DietScale(aisles).Of(form.ingredients.map((row) => row.product)),
-          yield_quantity: isBase ? form.yieldQuantity : null,
-          yield_unit: (isBase && form.yieldUnit.trim()) || null,
+          yield_quantity: yieldQuantity,
+          yield_unit: yieldUnit,
           ready_product_id: form.ready?.product.id ?? null,
           ready_quantity: form.ready?.quantity ?? null,
           ready_unit_id: form.ready?.unitId ?? null,
@@ -220,7 +222,12 @@ const RecipeEditor = ({ recipe }: { recipe: Recipe | null }) => {
                   {labels.RecipeTypes().map(([type, label]) => <option key={type} value={type}>{label}</option>)}
                 </SelectField>
               </FormField>
-              {isBase ? (
+              {!isBase && (
+                <FormField label="Portions">
+                  <Stepper label="Portions" value={form.servings} onChange={(servings) => change({ servings: Math.round(servings) })} />
+                </FormField>
+              )}
+              {(isBase || isUsed || yieldUnit) && (
                 <FormField label="Donne" className="col-span-2">
                   <div className="flex gap-1.5">
                     <Stepper label="Quantité donnée" value={form.yieldQuantity} onChange={(yieldQuantity) => change({ yieldQuantity })} className="w-[128px] flex-none" />
@@ -234,10 +241,6 @@ const RecipeEditor = ({ recipe }: { recipe: Recipe | null }) => {
                       className="field h-11 min-w-0 flex-1 px-3 md:h-10 md:w-[130px] md:flex-none"
                     />
                   </div>
-                </FormField>
-              ) : (
-                <FormField label="Portions">
-                  <Stepper label="Portions" value={form.servings} onChange={(servings) => change({ servings: Math.round(servings) })} />
                 </FormField>
               )}
               {(isBase || isUsed || form.ready) && <ReadyProductField choice={form.ready} given={given.Label(given.Amount())} onChange={(ready) => change({ ready })} />}
