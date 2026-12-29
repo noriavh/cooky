@@ -8,10 +8,12 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { AdminAuthProvider } from "@/contexts/AdminAuthContext";
 import AppLayout from "@/components/layout/AppLayout";
 import Auth from "./pages/Auth";
+import OAuthConsent from "./pages/OAuthConsent";
 import Recipes from "./pages/Recipes";
 import Inspiration from "./pages/Inspiration";
 import RecipeForm from "./pages/RecipeForm";
 import RecipeDetail from "./pages/RecipeDetail";
+import RecipePhoto from "./pages/RecipePhoto";
 import Lists from "./pages/Lists";
 import ListDetail from "./pages/ListDetail";
 import ShoppingList from "./pages/ShoppingList";
@@ -119,6 +121,7 @@ const router = createBrowserRouter([
       // Cooky auth
       { path: "/auth", element: <Auth /> },
       { path: "/reset-password", element: <ResetPassword /> },
+      { path: "/oauth/consent", element: <OAuthConsent /> },
       
       // Cooky routes (default at root)
       {
@@ -129,6 +132,7 @@ const router = createBrowserRouter([
           { path: "recipes/new", element: <RecipeForm /> },
           { path: "recipes/:id", element: <RecipeDetail /> },
           { path: "recipes/:id/edit", element: <RecipeForm /> },
+          { path: "recipes/:id/photo", element: <RecipePhoto /> },
           { path: "inspiration", element: <Inspiration /> },
           { path: "seasonal-products", element: <SeasonalProducts /> },
           { path: "lists", element: <Lists /> },

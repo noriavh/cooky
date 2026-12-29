@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useToast } from '@/hooks/use-toast';
 import cookyLogo from '@/assets/cooky-logo.png';
 import { ArrowLeft } from 'lucide-react';
+import { ReturnPath } from '@/lib/ReturnPath';
 
 type AuthMode = 'login' | 'signup' | 'forgot-password';
 
@@ -23,13 +24,15 @@ const Auth = () => {
   
   const { signIn, signUp, user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const returnPath = new ReturnPath(searchParams.get('next')).Value();
   const { toast } = useToast();
 
   useEffect(() => {
     if (user) {
-      navigate('/');
+      navigate(returnPath, { replace: true });
     }
-  }, [user, navigate]);
+  }, [user, navigate, returnPath]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,7 +54,7 @@ const Auth = () => {
             title: "Bienvenue !",
             description: "Connexion réussie",
           });
-          navigate('/');
+          navigate(returnPath, { replace: true });
         }
       } else if (mode === 'signup') {
         const { error } = await signUp(email, password, username);
@@ -68,7 +71,7 @@ const Auth = () => {
             title: "Compte créé !",
             description: "Bienvenue dans la communauté Cooky",
           });
-          navigate('/');
+          navigate(returnPath, { replace: true });
         }
       }
     } catch (error) {

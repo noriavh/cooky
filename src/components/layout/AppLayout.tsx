@@ -1,10 +1,11 @@
-import { Outlet, Navigate } from 'react-router-dom';
+import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import AppSidebar from './AppSidebar';
 import AppNavbar from './AppNavbar';
 import BottomNavbar from './BottomNavbar';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { ReturnPath } from '@/lib/ReturnPath';
 
 interface AppLayoutProps {
   searchQuery: string;
@@ -14,6 +15,7 @@ interface AppLayoutProps {
 const AppLayout = ({ searchQuery, onSearchChange }: AppLayoutProps) => {
   const { user, loading } = useAuth();
   const isMobile = useIsMobile();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -27,7 +29,7 @@ const AppLayout = ({ searchQuery, onSearchChange }: AppLayoutProps) => {
   }
 
   if (!user) {
-    return <Navigate to="/auth" replace />;
+    return <Navigate to={new ReturnPath(`${location.pathname}${location.search}`).LoginPath()} replace />;
   }
 
   return (
