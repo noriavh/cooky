@@ -29,8 +29,8 @@ La nouvelle version retire tout ce qui servait au multi-utilisateur, et refait l
 | Écran | Contenu |
 |---|---|
 | **Recettes** | Recherche par nom ou ingrédient, type, de saison, régime, difficulté, tags, origine. Grille ou liste. |
-| **Fiche recette** | Ingrédients selon le nombre de personnes, préparation, ajout aux courses, planification, PDF. |
-| **Édition d'une recette** | Une page : infos, ingrédients (produits), étapes, photo, tags. Réordonner par glisser-déposer. |
+| **Fiche recette** | Ingrédients selon le nombre de personnes, préparation, bases d'abord, ajout aux courses, planification, PDF. |
+| **Édition d'une recette** | Une page : infos, bases, ingrédients (produits), étapes et titres, photo, tags. Réordonner par glisser-déposer. |
 | **Semaine** | Un plat par jour et un midi pour toute la semaine. |
 | **Courses** | Mode magasin (cocher) et mode édition (quantités, unités, retrait). |
 | **Produits** | Tous les produits : rayon, unité, mois de saison, essentiel, toujours à la maison. Création, modification, fusion de doublons. |
@@ -62,6 +62,18 @@ Supprimés : Inspiration, Listes et favoris (les tags les remplacent), Produits 
 - Renommer un produit le renomme partout.
 - L'enregistrement d'une recette se fait en une seule transaction : tout passe, ou rien ne change.
 
+### Bases d'une recette
+
+- Une recette peut en contenir d'autres, ses **bases** : une pâte à pizza, un pesto. Le type « Base » est fait pour elles ; il apparaît dans les recettes, mais n'est pas proposé dans la semaine. Une autre recette, comme un houmous, peut aussi servir de base.
+- **Un seul niveau** : une base n'en contient pas d'autres.
+- Une base dit ce qu'elle donne (« 4 pâtons »), et la recette ce qu'il en faut. Sans unité propre, on compte en portions. Les quantités suivent le nombre de personnes.
+- La fiche montre d'abord les bases, dans l'ordre choisi pour cette recette, puis la recette. Chaque bloc a sa propre numérotation et une base se replie.
+- Des **titres** sans numéro peuvent séparer les étapes (« La veille »).
+- Les temps des bases s'ajoutent à ceux de la recette. Les longs repos ne sont pas comptés, ils s'écrivent dans les étapes. Le régime, la saison, la recherche, le journal et le PDF tiennent compte des bases.
+- Une base peut être liée à un **produit tout fait**. À l'ajout aux courses, depuis une fiche ou depuis la semaine, on choisit alors « Maison » (ses ingrédients) ou « Acheté » (le produit). « Maison » par défaut, puis l'application retient le dernier choix, sur chaque appareil.
+- Le produit tout fait s'achète par nombre entier, sauf au poids ou au volume.
+- Une base utilisée ne se supprime pas : l'application nomme les recettes concernées.
+
 ### Courses
 
 - Même règle : uniquement des produits.
@@ -78,13 +90,16 @@ La refonte visuelle fait partie du même chantier et suit la maquette.
 
 ## 5. Base de données
 
-De 31 tables à 18.
+De 31 tables à 18, puis 19 avec les bases d'une recette.
 
 **Conservées :** profiles, recipes, ingredients, steps, recipe_tags, tags, origins, units, aisles, shopping_products, product_seasons, essential_products, shopping_list_items, journal_meals, journal_meal_items, product_merges.
 
 **Nouvelles :**
 - `planned_dishes` : une ligne par date. Une recette, ou un choix rapide, ou un texte.
 - `weekly_lunches` : une ligne par semaine (le lundi). Une recette ou un texte.
+- `recipe_bases` : une base contenue dans une recette, sa quantité et sa position.
+
+**Colonnes ajoutées pour les bases :** `yield_quantity`, `yield_unit`, `ready_product_id`, `ready_quantity` et `ready_unit_id` des recettes ; `is_title` des étapes ; `is_measured` des unités (poids et volumes).
 
 **Supprimées :** families, family_members, family_invitations, cookiers, recipe_shares, list_shares, recipe_favorites, recipe_lists, recipe_list_items, notifications, product_global_requests, user_roles, user_aisle_orders, meal_plans, typical_week_meals.
 
@@ -98,6 +113,7 @@ De 31 tables à 18.
 - Une recette n'est acceptée que si tous ses ingrédients sont des produits. Sinon, la réponse nomme les manquants et propose les plus proches.
 - La fusion garde son aperçu et sa double confirmation.
 - Nouveau : lire et remplir la semaine.
+- Il lit et écrit les bases, les titres et le produit tout fait. Avant d'ajouter la semaine aux courses, il demande pour chaque base concernée si elle est faite ou achetée.
 - Toujours impossible : supprimer une recette, lire le journal, toucher aux comptes.
 
 ## 7. Reprise des données
